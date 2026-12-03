@@ -1,0 +1,113 @@
+// The season picker (src/components/race/SeasonPicker.astro): a select, styled. The field takes
+// the search field's grammar (Tyvek, a 1 px line, the bib radius), "SAISON" in the band face, the
+// season as a figure and a chevron; the list opens under it, one season per row, the current one
+// on the accent (what is current).
+
+.season-picker {
+  margin-top: var(--sp-1);
+}
+
+.season-picker-control {
+  --focus: var(--focus-on-tyvek);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border: 1px solid var(--tarmac-line);
+  border-radius: var(--r-bib);
+  background: var(--tyvek);
+  color: var(--ink);
+  cursor: pointer;
+
+  // The stage bar's chevron, turned down (up while the list is open).
+  .icon {
+    width: 20px;
+    height: 20px;
+    transform: rotate(90deg);
+  }
+}
+
+.season-picker:has(.season-picker-list:popover-open) .season-picker-control .icon {
+  transform: rotate(-90deg);
+}
+
+.season-picker-band {
+  color: var(--ink-2);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.season-picker-value {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+// The list: the script places it under the field (top, left, min-width).
+.season-picker-list {
+  --focus: var(--focus-on-tyvek);
+
+  position: fixed;
+  inset: auto;
+  max-height: min(60vh, 22rem);
+  margin: 0;
+  padding: var(--sp-1);
+  overflow-y: auto;
+  border: 1px solid var(--tarmac-line);
+  border-radius: var(--r-bib);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-cell);
+    color: var(--ink);
+    font-family: var(--font-bib);
+    font-stretch: var(--stretch-band);
+    font-weight: 800;
+    font-size: var(--fs-md);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+  }
+
+  a[aria-current='page'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .season-picker-control:hover {
+    border-color: var(--ink);
+  }
+
+  .season-picker-list a:not([aria-current='page']):hover {
+    background: var(--tyvek-shade);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .season-picker-control .icon {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+}
+
+@media (forced-colors: active) {
+  .season-picker-list a[aria-current='page'] {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}

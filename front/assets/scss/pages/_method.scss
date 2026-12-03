@@ -224,7 +224,8 @@
   @include method-figure;
 }
 
-// Codes in band type, like the season table's first column.
+// Codes in band type, like the season table's first column. A UCI class prints on its small plate
+// (the view), which keeps the row's baseline.
 .method-code {
   font-family: var(--font-bib);
   font-stretch: var(--stretch-band);
@@ -343,10 +344,11 @@
 .method-sheet {
   --focus: var(--focus-on-tyvek);
 
+  border: var(--object-edge);
   background: var(--tyvek);
   color: var(--ink);
   border-radius: var(--r-bib);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 35%);
+  box-shadow: var(--shadow-hard);
 }
 
 // The ink band: the race, its day and its class, in spaced capitals.
@@ -357,7 +359,7 @@
   justify-content: space-between;
   gap: var(--sp-1) var(--sp-4);
   padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--r-bib) var(--r-bib) 0 0;
+  border-radius: calc(var(--r-bib) - 1px) calc(var(--r-bib) - 1px) 0 0;
   background: var(--ink);
   color: var(--tyvek);
   font-family: var(--font-bib);
@@ -370,6 +372,8 @@
 }
 
 .method-sheet-class {
+  display: flex;
+  align-self: center;
   letter-spacing: 0.04em;
   text-transform: none;
 }
@@ -656,14 +660,18 @@
 .method-season {
   --focus: var(--focus-on-tyvek);
 
+  border: var(--object-edge);
   background: var(--tyvek);
   color: var(--ink);
   border-radius: var(--r-bib);
+  box-shadow: var(--shadow-hard);
 }
 
 // Closed, a season is its ruled line alone: no Tyvek around it.
 .method-season:not([open]) {
+  border-color: transparent;
   background: transparent;
+  box-shadow: none;
 }
 
 // A closed season is a ruled line on the tarmac: a 1 px rule on top, no fill, the season in band
@@ -698,8 +706,9 @@
     line-height: 1;
   }
 
+  // The site's ring: 3 px of ink, 2 px off (an ink ring on the road and on Tyvek).
   &:focus-visible {
-    outline: 2px solid var(--focus-on-tarmac);
+    outline: 3px solid var(--focus-on-tarmac);
     outline-offset: 2px;
   }
 }
@@ -721,7 +730,7 @@
 .method-season[open] > .method-season-summary {
   padding-inline: var(--sp-4);
   border-top: 0;
-  border-radius: var(--r-bib) var(--r-bib) 0 0;
+  border-radius: calc(var(--r-bib) - 1px) calc(var(--r-bib) - 1px) 0 0;
   background: var(--ink);
   color: var(--tyvek);
 

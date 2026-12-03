@@ -1,0 +1,16 @@
+---
+// The races index.
+import RacesView from '../../views/races/RacesView.astro';
+import NotFoundView from '../../views/notFound/NotFoundView.astro';
+import { loadRaces } from '../../views/races/load';
+import { cachePage } from '../../server/http';
+
+const data = await loadRaces('fr');
+if (data) {
+  const notModified = cachePage(Astro, `${data.version?.etag ?? 'none'}-races`);
+  if (notModified) return notModified;
+} else {
+  Astro.response.status = 404;
+}
+---
+{data ? <RacesView lang="fr" data={data} /> : <NotFoundView lang="fr" path={Astro.url.pathname} />}

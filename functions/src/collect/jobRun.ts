@@ -50,6 +50,58 @@ export function recordChangedDate(counters: RunCounters, date: string): void {
 }
 
 /**
+ * Runs a job other than the collector (series, calendar, reparse) and records it in `job_run` under its own
+ * `kind`, with a heartbeat. Unlike `JobRun.start`, it neither waits for nor interrupts the runs of other kinds.
+ * @param sql Database client
+ * @param kind Kind of run ('race_series', 'collect_calendar', 'reparse_times')
+ * @param args Arguments of the run
+ * @param work The job: fills the counters, throws on failure
+ * @return The final status: 'partial' when the job recorded errors
+ */
+export async function runRecordedJob(sql: Sql, kind: string, args: Record<string, unknown>,
+    work: (counters: RunCounters) => Promise<void>): Promise<Exclude<JobStatus, 'running' | 'interrupted'>> {
+    const counters: RunCounters = emptyCounters();
+    const [row] = await sql<{ id: number }[]>`insert into job_run (kind, args) values (${kind}, ${sql.json(args as never)}) returning id`;
+    const save = async (status: JobStatus): Promise<void> => {
+        await sql`
+            update job_run set
+                status = ${status}, heartbeat_at = now(),
+                finished_at = ${status !== 'running' ? sql`now()` : sql`null`},
+                requests = ${counters.requests}, request_retries = ${counters.requestRetries},
+                median_request_ms = ${counters.medianRequestMs}, competitions = ${counters.competitions},
+                classifications = ${counters.classifications}, rows_inserted = ${counters.rowsInserted},
+                rows_updated = ${counters.rowsUpdated}, rows_deleted = ${counters.rowsDeleted},
+                errors = ${counters.errors}, error_messages = ${sql.json(counters.errorMessages)}
+            where id = ${row.id}
+        `;
+    };
+    const timer: NodeJS.Timeout = setInterval(() => {
+        save('running').catch((error: unknown) => console.warn(`Unable to save the heartbeat of run ${row.id}: ${(error as Error).message}`));
+    }, HEARTBEAT_MS);
+    timer.unref();
+    const interrupt = (): void => {
+        clearInterval(timer);
+        save('interrupted').finally(() => process.exit(130));
+    };
+    process.once('SIGINT', interrupt);
+    process.once('SIGTERM', interrupt);
+    let status: 'success' | 'partial' | 'failed' = 'success';
+    try {
+        await work(counters);
+        if (counters.errors > 0) status = 'partial';
+    } catch (error: unknown) {
+        status = 'failed';
+        recordError(counters, `Run failed: ${(error as Error).stack ?? error}`);
+    } finally {
+        clearInterval(timer);
+        process.off('SIGINT', interrupt);
+        process.off('SIGTERM', interrupt);
+    }
+    await save(status);
+    return status;
+}
+
+/**
  * One row of `job_run`, kept up to date with a heartbeat while the collector runs.
  */
 export class JobRun {
@@ -59,7 +111,7 @@ export class JobRun {
     }
 
     /**
-     * Records the start of a run. Refuses to start while another run is alive (heartbeat within 5 minutes).
+     * Records the start of a run. Refuses to start while another collector run is alive (heartbeat within 5 minutes).
      * @param sql Database client
      * @param kind Kind of run ('collect_full', 'collect_recent')
      * @param args Arguments of the run
@@ -68,10 +120,16 @@ export class JobRun {
      */
     static async start(sql: Sql, kind: string, args: Record<string, unknown>, force: boolean, snapshot: () => RunCounters): Promise<JobRun> {
         const [alive] = await sql<{ id: number }[]>`
-            select id from job_run where status = 'running' and heartbeat_at > now() - ${STALE_RUN_MS / 1000} * interval '1 second' limit 1
+            select id from job_run
+            where status = 'running' and kind in ('collect_full', 'collect_recent')
+              and heartbeat_at > now() - ${STALE_RUN_MS / 1000} * interval '1 second'
+            limit 1
         `;
         if (alive && !force) throw new Error(`Collector run ${alive.id} is still running (use --force if it is not)`);
-        await sql`update job_run set status = 'interrupted', finished_at = heartbeat_at where status = 'running'`;
+        await sql`
+            update job_run set status = 'interrupted', finished_at = heartbeat_at
+            where status = 'running' and kind in ('collect_full', 'collect_recent')
+        `;
 
         const [row] = await sql<{ id: number }[]>`insert into job_run (kind, args) values (${kind}, ${sql.json(args as never)}) returning id`;
         const run = new JobRun(sql, row.id, snapshot);

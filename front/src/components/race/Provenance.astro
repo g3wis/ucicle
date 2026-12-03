@@ -1,0 +1,11 @@
+---
+/** The provenance stamp at the foot of every race sheet: where the figures come from, and when. */
+import { racesCommon } from '../../content/races-common';
+import { formatDay } from '../../i18n/format';
+import type { Lang } from '../../i18n/language';
+
+interface Props { lang: Lang; fetched: string | null; asOf: string | null }
+const { lang, fetched, asOf } = Astro.props;
+const parts = racesCommon[lang].provenance(fetched ? formatDay(fetched, lang) : null, asOf ? formatDay(asOf, lang) : null);
+---
+<p class="provenance">{parts.map((t) => <span>{t}</span>)}</p>

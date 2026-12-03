@@ -56,7 +56,7 @@ export async function indexVersion(): Promise<IndexVersion | null> {
       select max(date)::text as as_of from ranking_snapshot where rating_version_id = ${v.id}`;
     const [j] = await sql<{ updated: string | null }[]>`
       select (max(finished_at) at time zone 'Europe/Paris')::date::text as updated
-      from job_run where status in ('success', 'partial')`;
+      from job_run where status in ('success', 'partial') and kind in ('collect_full', 'collect_recent')`;
     if (d?.as_of) {
       value = {
         id: v.id,

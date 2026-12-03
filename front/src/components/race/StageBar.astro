@@ -1,0 +1,116 @@
+---
+/**
+ * The stage bar (.bunshin/direction.md, "First viewport"): "‹ Étape 9 | 10 | Étape 11 ›", 52 px,
+ * fixed at the bottom of a phone (the thumb's reach), under the header from 1024 px. The middle
+ * plate opens the stage grid, a native popover: every stage as a plate, the general classification
+ * and the edition. On the edition page (no stage on screen) the year is already the sheet's numeral:
+ * the middle control is the grid icon and the word "Étapes" / "Épreuves" (decisions-3 E3). The arrow keys ← → walk the stages (not while typing). Links carry
+ * data-vt-dir so the page transition slides in the direction of travel.
+ */
+import Icon from '../Icon';
+import Plate from './Plate.astro';
+import { racesCommon } from '../../content/races-common';
+import { editionPath, stagePath } from '../../app/nav';
+import type { Lang } from '../../i18n/language';
+import type { Edition, StageRef } from '../../server/races';
+
+interface Props {
+  edition: Edition;
+  /** The stage on screen; null on the edition page itself. */
+  current: StageRef | null;
+  lang: Lang;
+  /** True on the final GC sheet. */
+  gcCurrent?: boolean;
+}
+const { edition, current, lang, gcCurrent = false } = Astro.props;
+const c = racesCommon[lang];
+const slug = edition.series.slug;
+const { year } = edition;
+const idx = current ? edition.stages.findIndex((s) => s.slug === current.slug) : -1;
+const prev = idx > 0 ? edition.stages[idx - 1] : null;
+const next = idx >= 0 ? edition.stages[idx + 1] ?? null : edition.stages[0] ?? null;
+const figure = c.plateFigure;
+const href = (s: StageRef) => stagePath(lang, slug, year, s.slug);
+const gcHref = `${editionPath(lang, slug, year)}#${lang === 'fr' ? 'classement-general' : 'general-classification'}`;
+const nextHref = next ? href(next) : (edition.gc && !gcCurrent ? gcHref : null);
+// A championship's races are events ("Toutes les épreuves"), a stage race's are stages.
+const stageRace = edition.competition.kind === 'stage_race';
+const allLabel = stageRace ? c.allStages : c.allEvents;
+---
+<nav class="stage-bar" aria-label={c.stages} data-stage-bar>
+  <div class="stage-bar-inner">
+    {prev ? (
+      <a class="stage-bar-step stage-bar-prev" href={href(prev)} rel="prev" data-vt-dir="prev" data-key-prev>
+        <Icon name="prev" />
+        <span class="sr-only">{c.previousTo(c.stageName(prev))}</span>
+        {prev.number === null
+          ? <span aria-hidden="true"><span class="stage-bar-long">{c.stageName(prev)}</span><span class="stage-bar-short">{c.plateFigure(prev)}</span></span>
+          : <span aria-hidden="true">{c.stageName(prev)}</span>}
+      </a>
+    ) : <span class="stage-bar-step stage-bar-prev" aria-hidden="true"></span>}
+
+    <button class="stage-bar-current" type="button" popovertarget="stage-grid" aria-haspopup="dialog">
+      {current
+        ? (
+          <>
+            <span class="plate plate-md plate-current"><span class="plate-figure">{figure(current)}</span></span>
+            <Icon name="grid" />
+            <span class="sr-only">{allLabel}</span>
+          </>
+        )
+        : (
+          <>
+            <Icon name="grid" />
+            <span class="stage-bar-word">{stageRace ? c.stages : c.events}</span>
+          </>
+        )}
+    </button>
+
+    {nextHref ? (
+      <a class="stage-bar-step stage-bar-next" href={nextHref} rel="next" data-vt-dir="next" data-key-next>
+        <span class="sr-only">{c.nextTo(next ? c.stageName(next) : c.gcShort)}</span>
+        {next && next.number === null
+          ? <span aria-hidden="true"><span class="stage-bar-long">{c.stageName(next)}</span><span class="stage-bar-short">{c.plateFigure(next)}</span></span>
+          : <span aria-hidden="true">{next ? c.stageName(next) : c.gcShort}</span>}
+        <Icon name="next" />
+      </a>
+    ) : <span class="stage-bar-step stage-bar-next" aria-hidden="true"></span>}
+  </div>
+
+  <div class="stage-grid" id="stage-grid" popover>
+    <p class="stage-grid-title">{allLabel}</p>
+    <ol class="stage-grid-list">
+      {edition.stages.map((s, i) => (
+        <li>
+          <Plate
+            value={figure(s)}
+            href={href(s)}
+            current={current?.slug === s.slug}
+            communique={s.communique !== null}
+            label={s.communique ? c.communiqueLabel(c.stageName(s)) : c.stageName(s)}
+            dir={idx >= 0 && i < idx ? 'prev' : 'next'}
+          />
+        </li>
+      ))}
+    </ol>
+    <p class="stage-grid-links">
+      <a href={editionPath(lang, slug, year)} data-vt-dir="prev">{c.edition} {year}</a>
+      {edition.gc && <a href={gcHref}>{c.gc}</a>}
+    </p>
+  </div>
+</nav>
+
+<script>
+  // ← → walk the stages, unless a field has the focus or a modifier is held.
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
+    const key = event.key === 'ArrowLeft' ? 'prev' : event.key === 'ArrowRight' ? 'next' : null;
+    if (!key) return;
+    const link = document.querySelector<HTMLAnchorElement>(`[data-key-${key}]`);
+    if (!link) return;
+    event.preventDefault();
+    link.click();
+  });
+</script>

@@ -1,0 +1,90 @@
+// Page transitions between the sheets (.bunshin/direction.md, "Interaction thesis"): native
+// cross-document View Transitions. The sheet slides 24 px in the direction of travel over 240 ms
+// (the stage bar's ‹ › and the arrow keys set the direction, see Base.astro); the header and the
+// stage bar stay put; everything else cross-fades. Reduced motion: a 120 ms fade.
+
+@view-transition {
+  navigation: auto;
+}
+
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--dur-sheet);
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-group(site-header),
+::view-transition-group(stage-bar) {
+  animation-duration: 0s;
+}
+
+// The sheet's box never morphs between two pages (no animated width, height or position): its old
+// and new snapshots keep their fade and 24 px slide.
+::view-transition-group(sheet) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:active-view-transition-type(next) {
+    &::view-transition-old(sheet) {
+      animation: var(--dur-exit) var(--ease-in) both vt-out-left;
+    }
+
+    &::view-transition-new(sheet) {
+      animation: var(--dur-sheet) var(--ease-out) both vt-in-right;
+    }
+  }
+
+  html:active-view-transition-type(prev) {
+    &::view-transition-old(sheet) {
+      animation: var(--dur-exit) var(--ease-in) both vt-out-right;
+    }
+
+    &::view-transition-new(sheet) {
+      animation: var(--dur-sheet) var(--ease-out) both vt-in-left;
+    }
+  }
+}
+
+// Reduced motion: no group moves; only the 120 ms cross-fade of the old and new snapshots remains.
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--dur-reduced) !important;
+  }
+}
+
+@keyframes vt-out-left {
+  to {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+
+@keyframes vt-out-right {
+  to {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+@keyframes vt-in-right {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+@keyframes vt-in-left {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}

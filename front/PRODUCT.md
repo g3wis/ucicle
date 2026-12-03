@@ -89,7 +89,8 @@ Cyclerly) lack one or the other (research synthesis, `.bunshin/research/synthesi
 - Owner's charter: no superfluous information (no obvious legend, no filler); dynamic interfaces
   (dynamic calls to action, animated transitions and actions); an accessible art direction;
   standard but slightly dynamic navigation.
-- Direction: "Le dossard" (`.bunshin/direction.md`).
+- Direction: "Le dossard" (`.bunshin/direction.md`), extended by "La liste des engagés" (index,
+  2026-11-17) and the races and calendar direction of 2026-12-02 (`.bunshin/direction.md`).
 
 ## Evidence on hand
 
@@ -134,10 +135,40 @@ scroll at 320 px; forced-colors keeps real borders.
 - The index is never called "classement UCI", results since 2020 are never called "palmarès".
 - Pending for launch: the UCI's written answer on reusing DataRide data (no licence found).
 
+## Races and calendar (facts, 2026-12-02)
+
+Owner's words (2026-12-02): "refacto du site afin de le rendre plus icônique, parfaire la
+navigation entre les résultats. ajouter la gestion des pages de courses et du calendrier de
+courses". Gate answers: push the bib world further (inside the same world); race pages at three
+levels (race with its winners since 2019, edition, stage); a season calendar, past and upcoming.
+
+- Race identity is built by Ucicle: DataRide gives one `CompetitionId` per season (1 197 names for
+  3 243 competitions). Rules plus a versioned overrides file group them into about 887 series
+  (742 races, 145 championships, measured 2026-12-02, `.bunshin/research/synthesis.md`). A series
+  slug is chosen once, without sponsor or ordinal, and never regenerated; old slugs redirect (301).
+- An edition is keyed by the calendar year of its start date; the calendar is grouped by UCI
+  season (mid-October to mid-October), with the season's real dates printed.
+- A stage is named by its label (prologue, 1, 1a, 1b), never by `stage_number` or DataRide's
+  `sequence`. Cancelled stages (49 stages, 1 prologue) and team time trials (out of the Index)
+  stay in the stage list so previous/next never skips silently.
+- What a race page can show: winner, podium, full finish order (rank, bib, team at that date, gap,
+  UCI points), starters and finishers, non-finishers by status, and each rider's index before,
+  after and delta. Not stored: GC after stage n, jersey holders, distances, towns, profiles.
+- Upcoming races: UCI DataRide does not list them (6 competitions for season 2027 on 2026-12-02,
+  none after 2026-11-08). The only source found is uci.org's undocumented calendar API.
+
+### Never invented (races)
+
+- Towns, distances, profiles, climbs, average speed, time limit, weather, jerseys, race logos or
+  photographs. DataRide's "Venue" is not a finish town.
+- "GC after stage n" or "leader after stage n" (not stored; never summed from stage times).
+- A cause for a cancelled stage. A winner for a race not yet run. "Palmarès" without "since 2019".
+
 ## Never invented
 
 - Player counts, success rates across players, ratings or reviews.
-- A logo beyond the wordmark; rider photographs (none owned); team short codes (not in the data:
+- A logo other than the bib-plate mark beside the wordmark (asked by the owner on 2026-12-02:
+  `src/components/brand/Logo.astro`, `public/favicon.svg`); rider photographs (none owned); team short codes (not in the data:
   team names are shown in full, truncated with the full name available).
 - Legal mentions, contact address, author name (the owner must supply them; the About page marks
   their place).

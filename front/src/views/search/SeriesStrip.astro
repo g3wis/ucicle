@@ -1,0 +1,41 @@
+---
+/**
+ * One race found by the search page: a Tyvek strip without a numeral column (a race has no rank).
+ * The name in the reader's language links to the race's page; under it, in band type, its kind and
+ * its country code (with the country's name for screen readers), then the editions held in the
+ * data. Its latest class is the strip's only plate (nation codes are not plates).
+ */
+import Plate from '../../components/race/Plate.astro';
+import { search as copy } from '../../content/search';
+import { nationName } from '../../i18n/format';
+import { seriesPath } from '../../app/nav';
+import { seriesTitle } from '../../server/races';
+import type { Lang } from '../../i18n/language';
+import type { SearchData } from './load';
+
+interface Props { lang: Lang; match: SearchData['series'][number] }
+const { lang, match: m } = Astro.props;
+const c = copy[lang].page;
+const kind = m.kind !== 'race'
+  ? c.kind[m.kind]
+  : (m.latest?.kind === 'stage_race' ? c.kind.stage_race : c.kind.one_day);
+---
+<li class="series-strip">
+  <span class="series-strip-who">
+    <a class="series-strip-name" href={seriesPath(lang, m.series.slug)}>{seriesTitle(lang, m.series, m.latest)}</a>
+    <span class="series-strip-line">
+      <span class="series-strip-pair">
+        <span>{kind}</span>
+        {m.series.countryCode && (
+          <span><span aria-hidden="true">{m.series.countryCode}</span><span class="sr-only">{c.nationLabel} {nationName(m.countryIso2, lang) ?? m.series.countryCode}</span></span>
+        )}
+      </span>
+      {m.firstYear !== null && m.lastYear !== null && <span>{c.editions(m.firstYear, m.lastYear)}</span>}
+    </span>
+  </span>
+  {m.latest?.classCode && (
+    <span class="series-strip-plates">
+      <span class="series-strip-plate"><span class="sr-only">{c.classLabel} </span><Plate value={m.latest.classCode} size="sm" /></span>
+    </span>
+  )}
+</li>

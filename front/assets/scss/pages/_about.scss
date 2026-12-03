@@ -1,25 +1,107 @@
-// Owner: rules clone. Styles of the About page (/a-propos/, /en/about/): one reading column on
-// the tarmac, titles in the band type. The example bib lives in the Help panel only (D18).
+// Owner: about-404 clone. Styles of the About page (/a-propos/, /en/about/, src/views/about) and of
+// the 404 and 500 pages (src/views/notFound), which have no stylesheet of their own.
+// Palette "Route de jour" (.bunshin/direction.md): the H1 and the page index on the road, the text
+// on one Tyvek sheet whose sections open on ink bands; the 404 is a communiqué, a small Tyvek sheet
+// with an ink band. Rules between the lines of a sheet, never boxes; no accent here except the
+// primary button (the game, the one action of the page).
 
-// The shell's column (the index pages' width and gutters): the reading column hangs from the same
-// left edge as every other page.
-.about {
-  flex: 1;
-  width: 100%;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--sp-6) var(--gutter-right) var(--sp-7) var(--gutter-left);
+@mixin band-type {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
-// About 70 characters a line at the body size.
-.about-column {
-  max-width: 34rem;
-  margin: 0;
+// ---- About ------------------------------------------------------------------------------------
+
+// The page index under the H1, then the sheet; from 1024 px the index is a rail on the right that
+// sticks under the header while the sections scroll beside it.
+.about-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+}
+
+// The page index reads like the Méthode one (pages/_method.scss): one underlined link per line in
+// band capitals, 44 px each, no rule above it.
+.about-toc ul {
+  display: grid;
+  justify-items: start;
+}
+
+.about-toc li {
+  display: flex;
+}
+
+.about-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.04em;
+  text-underline-offset: 3px;
+  @include band-type;
+}
+
+@media (min-width: 1024px) {
+  .about-layout {
+    grid-template-columns: minmax(0, 44rem) minmax(11rem, 14rem);
+    justify-content: space-between;
+    align-items: start;
+    column-gap: var(--sp-7);
+  }
+
+  // The rail comes first in the reading order, as on a phone; only its place changes.
+  .about-toc {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .about-sheet {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+// The rail sticks only where its five links fit under the header.
+@media (min-width: 1024px) and (min-height: 560px) {
+  .about-toc {
+    position: sticky;
+    top: calc(var(--header-h) + 1px + var(--sp-5));
+  }
+}
+
+// One Tyvek sheet on the road, its hard printed shadow and its edge.
+.about-sheet {
+  overflow: hidden;
+  border: var(--object-edge);
+  border-radius: var(--r-sheet);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+}
+
+// A section opens on an ink band in spaced capitals, like the foot band of a bib.
+.about-band {
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  @include band-type;
+}
+
+.about-body {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) var(--sp-5);
   font-size: var(--fs-md);
   line-height: 1.55;
 
   p,
   li {
+    max-width: 62ch;
     text-wrap: pretty;
   }
 
@@ -28,66 +110,25 @@
   }
 }
 
-.about-title {
-  margin-bottom: var(--sp-5);
-  font-family: var(--font-bib);
-  font-stretch: var(--stretch-band);
-  font-weight: 800;
-  font-size: var(--fs-xl);
-  line-height: 1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-
-// Sections are set apart by the same rule as the header and the footer.
-.about-section {
-  display: grid;
-  gap: var(--sp-3);
-  padding-top: var(--sp-5);
-  border-top: 1px solid var(--tarmac-rule);
-
-  & + & {
-    margin-top: var(--sp-6);
-  }
-}
-
-.about-heading {
-  font-family: var(--font-bib);
-  font-stretch: var(--stretch-band);
-  font-weight: 800;
-  font-size: var(--fs-lg);
-  line-height: 1.15;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.about-subheading {
-  margin-top: var(--sp-3);
-  color: var(--on-tarmac-2);
-  font-family: var(--font-bib);
-  font-stretch: var(--stretch-band);
-  font-weight: 800;
-  font-size: var(--fs-sm);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-// The data sheet: a label, then what it says. Side by side once the column is wide enough.
+// The data sheet: one ruled line per fact, the label in band type above what it says, side by side
+// once the sheet is wide enough.
 .about-facts {
   display: grid;
-  gap: var(--sp-3);
   margin: 0;
 }
 
 .about-fact {
   display: grid;
-  gap: 2px;
+  gap: var(--sp-1);
+  padding-block: var(--sp-3);
+  border-bottom: 1px solid var(--tarmac-rule);
 
   dt {
-    color: var(--on-tarmac-2);
-    font-size: var(--fs-sm);
-    font-weight: 700;
+    color: var(--ink-2);
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+    @include band-type;
   }
 
   dd {
@@ -95,9 +136,37 @@
   }
 }
 
-// A section's actions: one button, or the rules' two (Lire l'aide, then the way back to the
-// board), side by side while they fit, one under the other on a narrow phone.
-.about-link {
+// The link to the page that shows the fact: its text on the column's edge, its 44 px target
+// hanging into the margin.
+.about-fact-link .text-link {
+  display: inline-flex;
+  align-items: center;
+  margin: calc(-1 * var(--sp-1)) 0 calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2));
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.about-subheading {
+  margin-top: var(--sp-3);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  @include band-type;
+}
+
+// What a race page never prints: ruled lines, no bullet.
+.about-absent {
+  display: grid;
+  border-top: 1px solid var(--tarmac-rule);
+
+  li {
+    padding-block: var(--sp-2);
+    border-bottom: 1px solid var(--tarmac-rule);
+  }
+}
+
+// A section's actions: the game first (the page's primary action), then the help or the report.
+.about-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-3);
@@ -108,16 +177,157 @@
   }
 }
 
+@media (min-width: 640px) {
+  .about-fact {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: baseline;
+  }
+
+  .about-band,
+  .about-body {
+    padding-inline: var(--sp-5);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .about-column a:not(.button):hover {
+  .about-toc a:hover,
+  .about-body a:not(.button):hover {
+    text-decoration: underline;
     text-decoration-thickness: 2px;
   }
 }
 
-@media (min-width: 640px) {
-  .about-fact {
-    grid-template-columns: 10rem minmax(0, 1fr);
-    gap: var(--sp-4);
-    align-items: baseline;
+// ---- 404 and 500 ------------------------------------------------------------------------------
+
+.nf-page {
+  gap: var(--sp-5);
+
+  > * {
+    width: 100%;
+    max-width: 44rem;
+  }
+}
+
+// The communiqué: a small Tyvek sheet, its ink band, the H1 and one sentence.
+.nf-sheet {
+  overflow: hidden;
+  border: var(--object-edge);
+  border-radius: var(--r-bib);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+}
+
+.nf-band {
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  @include band-type;
+}
+
+.nf-body {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-4) var(--sp-5);
+}
+
+.nf-title {
+  font-size: var(--fs-xl);
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  text-wrap: balance;
+  @include band-type;
+}
+
+.nf-text {
+  max-width: 34rem;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+// The ways out: one ruled list on a phone, one printed line with rules between its values from
+// 720 px. The section's name in band type, what is found there under it.
+.nf-ways-title {
+  margin-bottom: var(--sp-2);
+  color: var(--on-tarmac-2);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  @include band-type;
+}
+
+.nf-ways ul {
+  display: grid;
+  border-top: 2px solid var(--on-tarmac);
+}
+
+.nf-ways li {
+  display: flex;
+  border-bottom: 1px solid var(--tarmac-rule);
+}
+
+.nf-ways a {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--sp-2) 0;
+  color: var(--on-tarmac);
+  text-decoration: none;
+}
+
+.nf-way-label {
+  font-size: var(--fs-md);
+  letter-spacing: 0.05em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  @include band-type;
+}
+
+.nf-way-note {
+  color: var(--on-tarmac-2);
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 720px) {
+  .nf-ways ul {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    border-bottom: 1px solid var(--tarmac-rule);
+  }
+
+  .nf-ways li {
+    border-bottom: 0;
+  }
+
+  .nf-ways li + li {
+    margin-left: var(--sp-3);
+    padding-left: var(--sp-3);
+    border-left: 1px solid var(--tarmac-rule);
+  }
+
+  .nf-ways a {
+    min-height: 64px;
+    padding-block: var(--sp-3);
+  }
+
+  .nf-body {
+    padding-inline: var(--sp-5);
+  }
+
+  .nf-band {
+    padding-inline: var(--sp-5);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nf-ways a:hover .nf-way-label {
+    text-decoration-thickness: 2px;
   }
 }

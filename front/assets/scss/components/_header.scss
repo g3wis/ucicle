@@ -1,15 +1,21 @@
+// The navigation bar (.bunshin/direction.md, "Navigation and logo"): the road's ground raised one
+// step, a Tyvek bar with a 1 px rule. Below 1024 px: logo, (game tools), search link, Menu. From
+// 1024 px: logo, the four sections, (game tools), the search field, the language, in one 64 px row.
+// The current section is printed on the accent, like the current plate.
+
 .site-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--tarmac);
+  background: var(--tyvek);
   border-bottom: 1px solid var(--tarmac-rule);
+  color: var(--ink);
 }
 
 .site-header-inner {
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
+  gap: var(--sp-2);
   max-width: var(--content-max);
   height: var(--header-h);
   margin: 0 auto;
@@ -17,136 +23,316 @@
   padding-right: max(8px, env(safe-area-inset-right, 0px));
 }
 
-.wordmark {
+// The logo: the bib-plate mark and the wordmark, one link home.
+.brand {
   display: inline-flex;
   align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
   min-height: 44px;
+  margin-right: auto;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand-mark {
+  flex: none;
+  width: 24px;
+  height: 28px;
+}
+
+.brand-word {
   font-family: var(--font-bib);
   font-stretch: var(--stretch-numeral);
   font-weight: 900;
-  font-size: 1.875rem;
+  font-size: 1.75rem;
   line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  text-decoration: none;
 }
 
-.site-nav ul {
-  display: flex;
-  gap: var(--sp-1);
-}
-
-.site-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: var(--sp-2) var(--sp-3);
+// The section links share the band voice: Archivo condensed, capitals, spaced.
+.site-nav a,
+.menu-sections a,
+.menu-button,
+.site-language,
+.tool-label {
   font-family: var(--font-bib);
   font-stretch: var(--stretch-band);
   font-weight: 800;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
-  text-decoration: none;
-  border-radius: var(--r-control);
-
-  &[aria-current='page'],
-  &[aria-current='true'] {
-    background: var(--tarmac-raised);
-  }
+  text-transform: uppercase;
 }
 
-// Two sections and the game's two tools must fit a 360 px phone: tighter row below 480 px.
-@media (max-width: 479px) {
-  .site-header-inner {
-    gap: var(--sp-2);
-  }
-
-  .site-nav ul {
-    gap: 0;
-  }
-
-  .site-nav a {
-    padding: var(--sp-2);
-    font-size: var(--fs-sm);
-  }
-}
-
-// On the game page below 360 px the row (wordmark, two sections, Aide, Stats) does not fit: the
-// current section's own link goes (the wordmark still leads home, the other section stays).
-@media (max-width: 359px) {
-  .site-header-inner-tools .site-nav a[aria-current='page'] {
-    display: none;
-  }
-}
-
-// The game's tools are links to #help / #stats (the game island opens the panel).
-.site-tools a {
-  text-decoration: none;
-}
-
-// From 1024 px: À propos, the tools and the language in one type system (band type), the language
-// quieter and set apart by a rule. Below 1024 px À propos and the language live in the footer.
-.site-links,
-.site-language {
+.site-nav,
+.site-header-inner > .site-search,
+.site-language,
+.tool-label {
   display: none;
 }
 
 .site-tools {
   display: flex;
   gap: 2px;
-  margin-left: auto;
 }
 
-// The tool's name: for screen readers below 1024 px, written out from 1024 px.
-.tool-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+.site-tools a,
+.site-search-link {
+  text-decoration: none;
+}
+
+.site-search-link[aria-current='page'] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+  color: var(--on-accent);
+}
+
+// "Menu": word and icon, 44 px, a bordered control on the bar.
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--tarmac-rule);
+  border-radius: var(--r-control);
+  background: var(--tyvek);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+
+  &[aria-expanded='true'] {
+    background: var(--tyvek-shade);
+  }
+
+  // Rendered hidden: the inline script shows it, so without JavaScript no dead control shows.
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Three ink strokes drawn in CSS (the middle one is the span, the others its pseudo-elements).
+.menu-icon {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 12px;
+
+  span,
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: currentColor;
+  }
+
+  &::before { top: 0; }
+  span { top: 5px; }
+  &::after { bottom: 0; }
+}
+
+// The search field: inline in the bar from 1024 px, at the top of the menu sheet below.
+.site-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .icon {
+    position: absolute;
+    left: 10px;
+    width: 18px;
+    height: 18px;
+    color: var(--on-tarmac-2);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 var(--sp-3) 0 36px;
+    border: 1px solid var(--tarmac-line);
+    border-radius: var(--r-control);
+    background: var(--tyvek);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-sm);
+
+    &::placeholder {
+      color: var(--on-tarmac-2);
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-on-tyvek);
+      outline-offset: 1px;
+    }
+  }
+}
+
+// The menu sheet: from the top, full width, over a scrim. Native modal <dialog>.
+.menu-sheet {
+  inset: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  margin: 0;
   padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+  overflow-y: auto;
   border: 0;
+  border-bottom: 1px solid var(--tarmac-rule);
+  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+  background: var(--tyvek);
+  color: var(--ink);
+
+  &::backdrop {
+    background: var(--scrim);
+  }
 }
 
-@media (min-width: 1024px) {
-  .site-links {
+.menu-sheet-inner {
+  display: grid;
+  gap: var(--sp-4);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 max(8px, env(safe-area-inset-right, 0px)) var(--sp-5) var(--gutter-left);
+}
+
+.menu-sheet-head {
+  display: flex;
+  align-items: center;
+  height: var(--header-h);
+}
+
+.menu-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--tarmac-rule);
+  border-radius: var(--r-control);
+  background: var(--tyvek);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.site-search-sheet {
+  margin-right: var(--sp-2);
+}
+
+.menu-sections {
+  display: grid;
+  border-top: 1px solid var(--tarmac-rule);
+
+  li {
+    border-bottom: 1px solid var(--tarmac-rule);
+  }
+
+  a {
     display: flex;
-    gap: var(--sp-1);
-    margin-left: auto;
+    align-items: center;
+    min-height: 56px;
+    padding: 0 var(--sp-3);
+    color: var(--ink);
+    font-size: 1.5rem;
+    text-decoration: none;
   }
 
-  // One type system (D24): sections, À propos, the tool labels and the language share the band
-  // voice.
-  .site-links a,
-  .tool-label,
-  .site-language {
-    font-family: var(--font-bib);
-    font-stretch: var(--stretch-band);
-    font-weight: 800;
-    font-size: var(--fs-base);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+  a[aria-current] {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: inset 4px 0 0 var(--ink);
   }
+}
 
-  .site-links a {
+.menu-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-5);
+
+  a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  a[aria-current='page'] {
+    color: var(--on-tarmac-2);
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .brand-word {
+    font-size: 1.5rem;
+  }
+
+  .menu-button {
+    padding: 0 var(--sp-2);
+  }
+}
+
+// On /jeu/ the row also holds Aide and Stats: below 400 px the search icon gives way to them (the
+// search stays at the top of the menu sheet), so the wordmark stays and Menu never leaves the
+// viewport (decisions-2 D6).
+@media (max-width: 399px) {
+  .site-header-inner:has(.site-tools) .site-search-link {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-header-inner {
+    gap: var(--sp-3);
+    height: var(--header-h);
+  }
+
+  .brand {
+    margin-right: var(--sp-4);
+  }
+
+  .site-nav {
+    display: block;
+    margin-right: auto;
+  }
+
+  .site-nav ul {
+    display: flex;
+    gap: var(--sp-1);
+  }
+
+  .site-nav a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     padding: 0 var(--sp-3);
-    text-decoration: none;
-  }
-
-  // "You are here" has one grammar in the row: the sections' raised marker.
-  .site-links a[aria-current='page'] {
-    background: var(--tarmac-raised);
     border-radius: var(--r-control);
+    color: var(--ink);
+    font-size: var(--fs-base);
     text-decoration: none;
+
+    // The accent plus an ink foot rule: the current section is not told by a yellow fill alone.
+    &[aria-current] {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: inset 0 0 0 1px var(--accent-edge), inset 0 -3px 0 var(--ink);
+    }
   }
 
-  .site-tools {
-    margin-left: 0;
+  .site-header-inner > .site-search {
+    display: flex;
+    width: 13.5rem;
+  }
+
+  .site-search-link,
+  .menu-button {
+    display: none;
   }
 
   .site-tools .icon-button {
@@ -157,25 +343,20 @@
   }
 
   .tool-label {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip: auto;
+    display: inline;
+    font-size: var(--fs-base);
   }
 
-  // The language, "EN" / "FR": the same type, quieter, set apart from the tools by a 1 px rule
-  // instead of an underline (D24).
+  // The language, "EN" / "FR": the same voice, quieter, set apart by a 1 px rule.
   .site-language {
     position: relative;
     display: inline-flex;
     align-items: center;
     min-width: 44px;
     min-height: 44px;
-    margin-left: var(--sp-2);
-    padding: 0 var(--sp-3) 0 var(--sp-5);
+    padding: 0 var(--sp-2) 0 var(--sp-4);
     color: var(--on-tarmac-2);
+    font-size: var(--fs-base);
     text-decoration: none;
 
     &::before {
@@ -185,32 +366,69 @@
       left: 0;
       width: 1px;
       height: 1.5rem;
-      background: var(--tarmac-line);
+      background: var(--tarmac-rule);
       translate: 0 -50%;
     }
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .wordmark:hover,
-  .site-links a:not([aria-current]):hover,
+  .site-nav a:not([aria-current]):hover {
+    background: var(--tarmac-raised);
+  }
+
+  .menu-sections a:not([aria-current]):hover {
+    background: var(--tyvek-shade);
+  }
+
+  .menu-button:hover,
+  .menu-close:hover {
+    background: var(--tyvek-shade);
+  }
+
   .site-language:hover {
+    color: var(--ink);
     text-decoration: underline;
-    text-decoration-thickness: 3px;
+    text-decoration-thickness: 2px;
     text-underline-offset: 6px;
   }
 
-  .site-language:hover {
-    color: var(--on-tarmac);
-  }
-
-  .site-nav a:not([aria-current]):hover {
-    background: var(--tarmac-hover);
+  .menu-links a:hover {
+    text-decoration-thickness: 2px;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .site-nav a {
+  .site-nav a,
+  .menu-button {
     transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  // The sheet comes down from the bar: a fade and an 8 px drop, 200 ms (exit 180 ms).
+  .menu-sheet[open] {
+    animation: menu-in var(--dur-base) var(--ease-out);
+  }
+
+  .menu-sheet[open]::backdrop {
+    animation: scrim-in var(--dur-base) var(--ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-sheet[open] {
+    animation: scrim-in var(--dur-reduced) linear;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
   }
 }

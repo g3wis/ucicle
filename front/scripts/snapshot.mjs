@@ -35,6 +35,21 @@ const DEFAULT_ROUTES = [
   { url: '/api/riders.json' }, { url: '/api/secret_rider.json' },
   { url: '/coureurs/no-such-rider/', as: '/404-coureur/', status: 404 },
   { url: '/classement/99999/', as: '/404-classement/', status: 404 },
+  // Race pages and the calendar (this run).
+  { url: '/courses/' }, { url: '/en/races/' },
+  { url: '/courses/tour-de-france/' }, { url: '/en/races/tour-de-france/' },
+  { url: '/courses/paris-roubaix/' },
+  { url: '/courses/championnat-suisse/' },
+  { url: '/courses/tour-de-france/2026/' }, { url: '/en/races/tour-de-france/2026/' },
+  { url: '/courses/paris-roubaix/2026/' },
+  { url: '/courses/championnat-suisse/2025/' },
+  { url: '/courses/tour-de-france/2026/etape-10/' }, { url: '/en/races/tour-de-france/2026/stage-10/' },
+  { url: '/courses/tour-de-france/2026/etape-1/' },
+  { url: '/courses/championnat-suisse/2025/contre-la-montre/' },
+  { url: '/calendrier/', as: '/calendrier-redirect/', status: 302 },
+  { url: '/calendrier/2026/' }, { url: '/calendrier/2027/' }, { url: '/en/calendar/2026/' },
+  { url: '/courses/no-such-race/', as: '/404-course/', status: 404 },
+  { url: '/courses/tour-de-france/2026/etape-99/', as: '/404-etape/', status: 404 },
 ];
 
 async function riderRoutes() {

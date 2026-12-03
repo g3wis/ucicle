@@ -106,7 +106,7 @@ async function main(): Promise<void> {
         const { data, uciRankings } = await loadRatingData(sql, true);
         const seasons = new Map<number, number>();
         for (let c = 0; c < data.size; c++) if (data.count[c] > 0) seasons.set(data.seasons[c], (seasons.get(data.seasons[c]) ?? 0) + 1);
-        const [run] = await sql<{ id: number, status: string }[]>`select id, status from job_run order by id desc limit 1`;
+        const [run] = await sql<{ id: number, status: string }[]>`select id, status from job_run where kind in ('collect_full', 'collect_recent') order by id desc limit 1`;
         const dataNote: string = `classifications with finishers by season: ${[...seasons.entries()].sort((a, b) => a[0] - b[0])
             .map(([season, count]) => `${season} ${count}`).join(', ')}; latest collector run ${run ? `${run.id} ${run.status}` : 'none'}`;
         console.info(`Read ${data.size} classifications, ${data.riders.length} finishes in ${((Date.now() - started) / 1000).toFixed(1)} s (${dataNote})`);

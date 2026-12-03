@@ -1,0 +1,324 @@
+---
+/**
+ * A series (synthesis section 1, "/courses/<course>/ : le palmarès"; direction.md, first
+ * viewport "Race"): one Tyvek sheet. Its head is the identity card (kind, name, country, current
+ * class as a plate, editions in the data, other UCI names, so the grouping can be checked). Then
+ * two printed answers under ink bands: the title holder and the most titled since 2019 (hidden
+ * when nobody won twice). Then "Vainqueurs depuis 2019": one line per year, newest first, the
+ * year as a plate leading to the edition with its UCI name (when it is not the series' name) under
+ * it, and its class plate only when that class differs from the series' current class, printed in
+ * the head (decisions-2, D3: a plate prints only when it tells something), the winner, the 2nd and
+ * the 3rd (one line under the winner below 720 px), the number of stages of a stage race as plain
+ * figures; a championship prints its road race and its
+ * time trial in two columns, each with its 2nd and 3rd under the winner. A year with no edition in
+ * the data stays a line. Every name placed in a result (the title holder, the winner, the 2nd and
+ * the 3rd) opens his line on that result's sheet (decisions-3, E1); the most titled riders link to
+ * their pages, their years to the editions. A title holder who is also the only most titled rider
+ * gets one band, his name once (decisions-4, F5). No pin on this page: the honours are plates and
+ * bands.
+ */
+import Base from '../../layouts/Base.astro';
+import Plate from '../../components/race/Plate.astro';
+import Provenance from '../../components/race/Provenance.astro';
+import { racesCommon } from '../../content/races-common';
+import { series as copy } from '../../content/series';
+import { nationName } from '../../i18n/format';
+import {
+  absolute, editionPath, PAGES, riderPath, seriesPath,
+} from '../../app/nav';
+import { resultPath } from '../races/sheet';
+import type { Lang } from '../../i18n/language';
+import type {
+  Holder, Outcome, Placed, SeriesData,
+} from './load';
+
+interface Props { lang: Lang; data: SeriesData }
+const { lang, data } = Astro.props;
+const c = racesCommon[lang];
+const p = copy[lang];
+const {
+  name, championship, since, editions, holder, holderItt, mostTitled,
+} = data;
+const { slug } = data.series;
+const path = seriesPath(lang, slug);
+const alternates = { fr: seriesPath('fr', slug), en: seriesPath('en', slug) };
+const country = nationName(data.countryIso2, lang);
+const editionsSince = editions.filter((e) => e.present && e.year >= since).length;
+const meta = [
+  country ? { text: country } : null,
+  data.classCode ? { plate: data.classCode } : null,
+  { text: p.editionsCount(editionsSince, since) },
+].filter(Boolean) as ({ text: string } | { plate: string })[];
+// Année | En ligne | Contre-la-montre, or Année | Vainqueur | 2e | 3e (| Étapes).
+const columns = championship ? 3 : data.hasStages ? 5 : 4;
+
+const title = p.title(name, since);
+const description = p.description({
+  name,
+  since,
+  championship,
+  editions: data.editionsCount,
+  holder: holder?.winner.name ?? null,
+  holderYear: holder?.year ?? null,
+  most: mostTitled ? mostTitled.riders.map((r) => r.name).join(lang === 'fr' ? ' et ' : ' and ') : null,
+  mostWins: mostTitled?.wins ?? null,
+});
+
+const seriesId = `${absolute(path)}#series`;
+const jsonLd = [
+  {
+    '@type': 'EventSeries',
+    '@id': seriesId,
+    name,
+    url: absolute(path),
+    sport: 'Road cycling',
+    ...(country && data.countryIso2 ? { location: { '@type': 'Place', name: country, address: { '@type': 'PostalAddress', addressCountry: data.countryIso2 } } } : {}),
+    subEvent: editions.filter((e) => e.present).map((e) => ({
+      '@type': 'SportsEvent',
+      name: `${name} ${e.year}`,
+      startDate: e.startDate,
+      endDate: e.endDate,
+      url: absolute(editionPath(lang, slug, e.year)),
+      superEvent: { '@id': seriesId },
+    })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: c.races, item: absolute(PAGES.races[lang]) },
+      { '@type': 'ListItem', position: 2, name, item: absolute(path) },
+    ],
+  },
+];
+
+const outcomeText = (o: Outcome): string => (
+  o.kind === 'cancelled' ? p.cancelled : o.kind === 'noGc' ? p.noGc : p.noResult
+);
+const holders = [
+  holder ? { label: championship ? c.roadRace : null, h: holder } : null,
+  holderItt ? { label: c.timeTrial, h: holderItt } : null,
+].filter(Boolean) as { label: string | null, h: Holder }[];
+// The title holder who is also the only most titled rider: one band, the name once, then the
+// count and the year plates (decisions-4, F5). His name keeps the holder's link (decisions-3, E1).
+const solo = holders.length === 1 && mostTitled && mostTitled.riders.length === 1
+  && mostTitled.riders[0].slug === holders[0].h.winner.slug
+  ? { ...holders[0], r: mostTitled.riders[0], wins: mostTitled.wins }
+  : null;
+// The 2nd and the 3rd of a winner's classification, for the line under the winner.
+type PodiumPlace = { abbr: string, title: string, rider: Placed, stage: string | null };
+const podiumOf = (o: Outcome): PodiumPlace[] => (o.kind === 'winner'
+  ? [
+    o.second ? {
+      abbr: p.table.second, title: p.table.secondTitle, rider: o.second, stage: o.stage,
+    } : null,
+    o.third ? {
+      abbr: p.table.third, title: p.table.thirdTitle, rider: o.third, stage: o.stage,
+    } : null,
+  ].filter(Boolean) as PodiumPlace[]
+  : []);
+---
+<Base
+  lang={lang}
+  page="series"
+  title={title}
+  description={description}
+  path={path}
+  alternates={alternates}
+  jsonLd={jsonLd}
+>
+  <main id="main" class="race-page series-page">
+    <nav class="breadcrumb" aria-label={p.breadcrumb}>
+      <ol>
+        <li><a href={PAGES.races[lang]}>{c.races}</a></li>
+        <li><span aria-current="page">{name}</span></li>
+      </ol>
+    </nav>
+
+    <article class="sheet series-sheet" aria-labelledby="series-title">
+      <header class="series-head">
+        <p class="series-kind">{p.kind[data.kindWord]}</p>
+        <h1 id="series-title" class="series-title">{name}</h1>
+        <p class="sheet-meta series-meta">
+          {meta.map((m) => ('plate' in m
+            ? <span><Plate value={m.plate} size="sm" /></span>
+            : <span>{m.text}</span>))}
+        </p>
+        {data.otherNames.length > 0 && (
+          <p class="series-aka"><span class="series-aka-label">{p.otherNames}</span> {data.otherNames.join(', ')}</p>
+        )}
+      </header>
+
+      {solo && (
+        <div class="series-honours">
+          <section class="series-honour" aria-labelledby="series-holder-title">
+            <h2 id="series-holder-title" class="series-band">{p.holderAndMost(since)}</h2>
+            <ul class="series-honour-list">
+              <li class="series-most">
+                <span class="series-holder-who">
+                  {solo.label && <span class="series-holder-label">{solo.label}</span>}
+                  <a class="series-holder-name" href={resultPath(lang, slug, solo.h.year, solo.h.stage, solo.h.winner.slug)}>{solo.h.winner.name}</a>
+                  {!championship && solo.h.winner.team && <span class="series-holder-team">{solo.h.winner.team}</span>}
+                  <span class="series-most-count">{p.wins(solo.wins, championship)}</span>
+                </span>
+                    <span class="series-most-years">
+                  {solo.r.titles.map((t) => (
+                    <Plate
+                      value={t.year}
+                      size="sm"
+                      band={championship ? c.plateFigure({ number: null, letter: null, raceType: t.itt ? 'ITT' : 'IRR' }) : undefined}
+                      href={editionPath(lang, slug, t.year)}
+                      label={championship ? `${p.editionLabel(t.year)}, ${t.itt ? c.timeTrial : c.roadRace}` : p.editionLabel(t.year)}
+                      dir="next"
+                    />
+                  ))}
+                </span>
+              </li>
+            </ul>
+          </section>
+        </div>
+      )}
+
+      {!solo && (holders.length > 0 || mostTitled) && (
+        <div class="series-honours">
+          {holders.length > 0 && (
+            <section class="series-honour" aria-labelledby="series-holder-title">
+              <h2 id="series-holder-title" class="series-band">{p.holder}</h2>
+              <ul class="series-honour-list">
+                {holders.map(({ label, h }) => (
+                  <li class="series-holder">
+                    <Plate value={h.year} size="md" href={editionPath(lang, slug, h.year)} label={p.editionLabel(h.year)} dir="next" />
+                    <span class="series-holder-who">
+                      {label && <span class="series-holder-label">{label}</span>}
+                      <a class="series-holder-name" href={resultPath(lang, slug, h.year, h.stage, h.winner.slug)}>{h.winner.name}</a>
+                      {!championship && h.winner.team && <span class="series-holder-team">{h.winner.team}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {mostTitled && (
+            <section class="series-honour" aria-labelledby="series-most-title">
+              <h2 id="series-most-title" class="series-band">{p.mostTitled(since)}</h2>
+              <ul class="series-honour-list">
+                {mostTitled.riders.map((r) => (
+                  <li class="series-most">
+                    <span class="series-holder-who">
+                      <a class="series-holder-name" href={riderPath(lang, r.slug)}>{r.name}</a>
+                      <span class="series-most-count">{p.wins(mostTitled.wins, championship)}</span>
+                    </span>
+                    <span class="series-most-years">
+                      {r.titles.map((t) => (
+                        <Plate
+                          value={t.year}
+                          size="sm"
+                          band={championship ? c.plateFigure({ number: null, letter: null, raceType: t.itt ? 'ITT' : 'IRR' }) : undefined}
+                          href={editionPath(lang, slug, t.year)}
+                          label={championship ? `${p.editionLabel(t.year)}, ${t.itt ? c.timeTrial : c.roadRace}` : p.editionLabel(t.year)}
+                          dir="next"
+                        />
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+
+      {editions.length > 0 && (
+        <section class="series-winners" aria-labelledby="series-winners-title">
+          <h2 id="series-winners-title" class="section-title">{p.winnersTitle(since)}</h2>
+          <table class:list={['winners-table', championship ? 'winners-table-champ' : 'winners-table-race']}>
+            <caption class="sr-only">{p.winnersCaption(name, since)}</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="wt-year">{p.table.year}</th>
+                {championship ? (
+                  <>
+                    <th scope="col">{p.table.road}</th>
+                    <th scope="col">{p.table.itt}</th>
+                  </>
+                ) : (
+                  <>
+                    <th scope="col">{p.table.winner}</th>
+                    <th scope="col" class="wt-place"><abbr title={p.table.secondTitle}>{p.table.second}</abbr></th>
+                    <th scope="col" class="wt-place"><abbr title={p.table.thirdTitle}>{p.table.third}</abbr></th>
+                  </>
+                )}
+                {!championship && data.hasStages && <th scope="col" class="wt-stages">{p.table.stages}</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {editions.map((e) => (
+                <tr class:list={{ 'wt-missing': !e.present }}>
+                  <th scope="row" class="wt-year">
+                    {e.present ? (
+                      <span class="wt-edition">
+                        <Plate value={e.year} size="md" href={editionPath(lang, slug, e.year)} label={p.editionLabel(e.year)} dir="next" />
+                        {e.classCode && e.classCode !== data.classCode && <Plate value={e.classCode} size="sm" class="wt-class" />}
+                        {e.officialNames.length > 0 && <span class="wt-official">{e.officialNames.join(', ')}</span>}
+                      </span>
+                    ) : <Plate value={e.year} size="md" communique />}
+                  </th>
+                  {!e.present ? (
+                    <td colspan={columns - 1} class="wt-none">{p.noEdition}</td>
+                  ) : championship ? (
+                    <>
+                      {[e.main, e.itt ?? { kind: 'none' } as Outcome].map((o) => (
+                        <td class="wt-winner">
+                          {o.kind === 'winner'
+                            ? <a class="wt-name" href={resultPath(lang, slug, e.year, o.stage, o.winner.slug)}>{o.winner.name}</a>
+                            : <span class="wt-none">{outcomeText(o)}</span>}
+                          {podiumOf(o).length > 0 && (
+                            <span class="wt-podium">
+                              <span class="wt-podium-line">
+                                {podiumOf(o).map((x) => (
+                                  <span><abbr title={x.title}>{x.abbr}</abbr> <a class="wt-name" href={resultPath(lang, slug, e.year, x.stage, x.rider.slug)}>{x.rider.name}</a></span>
+                                ))}
+                              </span>
+                            </span>
+                          )}
+                        </td>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <td class="wt-winner">
+                        {e.main.kind === 'winner'
+                          ? <a class="wt-name" href={resultPath(lang, slug, e.year, e.main.stage, e.main.winner.slug)}>{e.main.winner.name}</a>
+                          : <span class="wt-none">{outcomeText(e.main)}</span>}
+                        {podiumOf(e.main).length > 0 && (
+                          <span class="wt-podium wt-podium-stacked">
+                            <span class="wt-podium-line">
+                              {podiumOf(e.main).map((x) => (
+                                <span><abbr title={x.title}>{x.abbr}</abbr> <a class="wt-name" href={resultPath(lang, slug, e.year, x.stage, x.rider.slug)}>{x.rider.name}</a></span>
+                              ))}
+                            </span>
+                          </span>
+                        )}
+                      </td>
+                      {[e.main.kind === 'winner' ? e.main.second : null, e.main.kind === 'winner' ? e.main.third : null].map((r) => (
+                        <td class="wt-place">
+                          {r && e.main.kind === 'winner' && <a class="wt-name" href={resultPath(lang, slug, e.year, e.main.stage, r.slug)}>{r.name}</a>}
+                        </td>
+                      ))}
+                      {data.hasStages && (
+                        <td class="wt-stages">{e.stages !== null && e.stages > 0 && e.stages}</td>
+                      )}
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      <footer class="sheet-foot">
+        <Provenance lang={lang} fetched={data.fetchedAt} asOf={null} />
+      </footer>
+    </article>
+  </main>
+</Base>

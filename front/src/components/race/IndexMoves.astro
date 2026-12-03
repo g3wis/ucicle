@@ -1,0 +1,34 @@
+---
+/** What a race did to the index: the biggest rise and the biggest fall on its sheet, each linked to his line. */
+import Delta from '../index/Delta.astro';
+import { racesCommon } from '../../content/races-common';
+import type { Lang } from '../../i18n/language';
+import type { Sheet, SheetRow } from '../../server/races';
+
+interface Props { sheet: Sheet; lang: Lang; title: string }
+const { sheet, lang, title } = Astro.props;
+const c = racesCommon[lang].sheet;
+const moves = [
+  sheet.biggestRise ? { label: c.biggestRise, short: c.biggestRiseShort, row: sheet.biggestRise } : null,
+  sheet.biggestFall ? { label: c.biggestFall, short: c.biggestFallShort, row: sheet.biggestFall } : null,
+].filter(Boolean) as { label: string, short: string, row: SheetRow }[];
+---
+{moves.length > 0 && (
+  <section class="sheet-moves" aria-labelledby="sheet-moves-title">
+    <h2 id="sheet-moves-title" class="sheet-moves-title">{title}</h2>
+    <dl>
+      {moves.map((m) => (
+        <div class="sheet-move">
+          <dt><span class="sheet-move-long">{m.label}</span><span class="sheet-move-short" aria-hidden="true">{m.short}</span></dt>
+          <dd>
+            <a href={`#${m.row.rider.slug}`}>{m.row.rider.name}</a>
+            <span class="sheet-move-figures">
+              <Delta value={m.row.delta} kind="index" lang={lang} />
+              {m.row.rank !== null && <span class="sheet-move-place"><abbr title={c.place}>{c.placeShort}</abbr> {m.row.rank}</span>}
+            </span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+)}

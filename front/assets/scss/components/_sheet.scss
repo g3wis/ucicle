@@ -1,0 +1,1404 @@
+// The commissaires' sheet (.bunshin/direction.md, "Form"): a Tyvek sheet on the road, its head
+// with the ink numeral column, the winner's bib pinned once, the finish order printed in rows
+// with rules between the values, the abandons, the provenance stamp. Shared by the stage sheet,
+// the edition's GC and a one-day race.
+
+.race-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding-block: var(--sp-4) var(--sp-7);
+  padding-left: var(--gutter-left);
+  padding-right: var(--gutter-right);
+}
+
+// A phone keeps the stage bar fixed at the bottom: the page's foot leaves it room.
+@media (max-width: 1023px) {
+  body:has([data-has-stage-bar]) .site-footer {
+    padding-bottom: calc(var(--stage-bar-h) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  padding: 0 0 var(--sp-5);
+  border: var(--object-edge);
+  border-radius: var(--r-sheet);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+  view-transition-name: sheet;
+
+  > :not(.sheet-head) {
+    margin-inline: var(--sp-3);
+  }
+}
+
+// The head: the ink numeral column on the left, the band word over the figure, then the title.
+.sheet-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  border-bottom: 1px solid var(--tarmac-rule);
+}
+
+.sheet-numeral {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--sp-1);
+  min-width: 5.5rem;
+  padding: var(--sp-4) var(--sp-3);
+  border-radius: calc(var(--r-sheet) - 1px) 0 0 0;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.sheet-numeral-band {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-ink-2);
+}
+
+.sheet-numeral-figure {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-numeral);
+  font-weight: 900;
+  font-size: clamp(3.5rem, 2.75rem + 3vw, 5.5rem);
+  line-height: 0.85;
+  font-variant-numeric: tabular-nums;
+
+  &[data-digits='3'] {
+    font-size: clamp(2.5rem, 2rem + 2vw, 4rem);
+  }
+
+  &[data-digits='4'],
+  &[data-digits='5'] {
+    font-size: clamp(2.25rem, 1.75rem + 2vw, 3.5rem);
+  }
+}
+
+.sheet-head-text {
+  display: grid;
+  align-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+}
+
+.sheet-title {
+  display: grid;
+  gap: var(--sp-1);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  text-wrap: balance;
+  // A word wider than the column ("CHAMPIONNATS…" at 320 px) breaks rather than crossing the edge.
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.sheet-title-race {
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+
+.sheet-title-stage {
+  font-size: var(--fs-xl);
+  letter-spacing: 0.03em;
+}
+
+// The stage sheet's H1 leads with the race (decisions-4 F1): "TOUR DE FRANCE 2026" at the display
+// size, then the stage at the band size; the ink column keeps the stage figure. Set by the order of
+// the H1's lines, so the first line is the display line whatever it is named.
+.stage-page .sheet-title > span:first-child {
+  font-size: var(--fs-xl);
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+
+.stage-page .sheet-title > span + span {
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+
+// The head's band ("Feuille d’arrivée | 14/07/2026"): band type, its parts set apart by rules.
+// Every part carries its rule 1 px outside its left edge and the band clips its own left side, so
+// the part that opens a line (on a narrow phone) loses its rule: a rule never starts a line. The
+// band reaches back over the first part's padding, so the words align with the title.
+.sheet-band {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  overflow: hidden;
+  margin-left: calc(-1 * var(--sp-2));
+  color: var(--ink-2);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+
+  > span {
+    margin-left: -1px;
+    padding-inline: var(--sp-2);
+    border-left: 1px solid var(--tarmac-rule);
+  }
+}
+
+// The head's line of small plates (class, host nation, "10 / 21"). On Tyvek a plate prints on the
+// shade, without its shadow (the direction's plate on a sheet); the current one keeps the accent.
+.sheet-plates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+
+  .plate:not(.plate-current) {
+    background: var(--tyvek-shade);
+    box-shadow: none;
+  }
+}
+
+// The printed line: values separated by thin rules, never by dots. On a phone the values wrap,
+// so each one stands on its own (a rule at the start of a line would print nothing).
+.sheet-meta,
+.provenance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-4);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.provenance {
+  font-size: var(--fs-xs);
+}
+
+@media (min-width: 720px) {
+  .sheet-meta,
+  .provenance {
+    gap: var(--sp-1) 0;
+
+    span + span {
+      margin-left: var(--sp-3);
+      padding-left: var(--sp-3);
+      border-left: 1px solid var(--tarmac-rule);
+    }
+  }
+}
+
+// The winner's bib and what the stage did to the index, side by side from 720 px.
+.sheet-podium {
+  display: grid;
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+.sheet-winner {
+  max-width: 26rem;
+  margin: var(--sp-2) var(--sp-3) 0;
+}
+
+.sheet-winner-front {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.sheet-winner-bib {
+  min-width: 3.5rem;
+  font-size: clamp(3.5rem, 3rem + 2vw, 4.5rem);
+  text-align: center;
+}
+
+.sheet-winner-name {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-lg);
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--ink-line);
+    text-underline-offset: 3px;
+  }
+}
+
+.sheet-winner-time {
+  margin-top: var(--sp-1);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-md);
+}
+
+.sheet-winner-time-label {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.sheet-moves {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.sheet-moves-title {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.sheet-moves dl {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--tarmac-rule);
+}
+
+.sheet-move {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--tarmac-rule);
+
+  dt {
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+  }
+
+  a {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+.sheet-move-figures {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-move-short {
+  display: none;
+}
+
+.sheet-move-place {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+
+  abbr {
+    text-decoration: none;
+  }
+}
+
+// On a phone the summary is two ruled lines of 44 px ("HAUSSE | name | +23,7 Pl. 22"), so the
+// finish order reaches the first screen; the title stays in the outline for screen readers. Scoped to
+// the summary (r4-4): the edition's podium keeps its visible title, or it reads as an unlabelled list.
+@media (max-width: 719px) {
+  .sheet-moves {
+    gap: 0;
+  }
+
+  .sheet-moves .sheet-moves-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sheet-move {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--sp-2);
+    min-height: 44px;
+    align-content: center;
+
+    dt {
+      font-family: var(--font-bib);
+      font-stretch: var(--stretch-band);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    // The name is never cut (decisions-3 E2): when the name and the figures do not fit on one
+    // line, the figures go to a second line at the right; a name wider than the line wraps.
+    dd {
+      min-width: 0;
+      gap: 0 var(--sp-2);
+    }
+
+    a {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .sheet-move-figures {
+    flex: none;
+    gap: var(--sp-2);
+    margin-left: auto;
+  }
+
+  // "Hausse", "Baisse" on the line, so the rider's name keeps the room; the long words stay spoken.
+  .sheet-move-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sheet-move-short {
+    display: inline;
+  }
+
+  // Less air between the head, the winner and the finish order: the order starts on the first screen.
+  .sheet-head + .sheet-podium {
+    margin-top: calc(var(--sp-3) - var(--sp-6));
+  }
+
+  .sheet-podium {
+    gap: var(--sp-4);
+
+    .sheet-winner {
+      margin-top: 0;
+    }
+  }
+
+  .sheet-podium + .sheet-order {
+    margin-top: calc(var(--sp-4) - var(--sp-6));
+  }
+
+  // The finish order follows the summary at once: its last line closes on the heading, not a rule.
+  .sheet-podium:has(+ .sheet-order) .sheet-move:last-child {
+    border-bottom: 0;
+  }
+
+  .sheet-order .section-title {
+    line-height: 1.15;
+  }
+
+  // The head's printed line and its plates share lines ("175 classés [2.UWT] [10 / 21]"): the
+  // values and the plate group flow as one wrapped row, so the plates take no line of their own.
+  .sheet-head-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-4);
+    padding-block: var(--sp-3);
+
+    > :not(.sheet-meta, .sheet-plates) {
+      flex: 1 0 100%;
+    }
+  }
+
+  .sheet-title {
+    margin-block: var(--sp-1);
+  }
+
+  // Scoped to the sheet head: a .sheet-meta elsewhere (the series head's grid) keeps its row.
+  .sheet-head-text > .sheet-meta {
+    display: contents;
+  }
+
+  .sheet-plates {
+    margin-top: 0;
+  }
+
+  // The pinned winner, compacted: the finish order reaches the first screen under it.
+  .sheet-winner .bib-band {
+    padding-block: var(--sp-1);
+  }
+
+  .sheet-winner-front {
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-4);
+  }
+
+  .sheet-winner-bib {
+    font-size: 3rem;
+  }
+}
+
+.sheet-order {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.sheet-note,
+.provenance,
+.sheet-keys {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  text-wrap: pretty;
+}
+
+.sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-5);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--tarmac-rule);
+}
+
+// After the stage table its last row's rule already closes the sheet: no second rule beneath.
+.edition-stages + .sheet-foot {
+  border-top: 0;
+}
+
+// The keyboard hint is for a keyboard and a mouse.
+.sheet-keys {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sheet-keys {
+    display: block;
+  }
+}
+
+// The finish order: Pl. | Dos. | Coureur | Écart | Index.
+.finish-sheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--sp-2) var(--sp-2);
+    border-bottom: 1px solid var(--tarmac-rule);
+    vertical-align: middle;
+    text-align: left;
+  }
+
+  thead th {
+    padding-block: var(--sp-1);
+    border-bottom: 2px solid var(--ink);
+    font-family: var(--font-bib);
+    font-stretch: var(--stretch-band);
+    font-weight: 800;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+
+    abbr {
+      text-decoration: none;
+    }
+  }
+
+  tbody tr {
+    position: relative;
+    min-height: var(--sheet-row-min);
+    scroll-margin-top: calc(var(--header-h) + var(--sp-3));
+  }
+
+  .fs-place {
+    width: 3rem;
+    padding-left: 0;
+    text-align: center;
+  }
+
+  .fs-gap,
+  .fs-delta,
+  .fs-after {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .fs-bib {
+    width: 1%;
+  }
+}
+
+// The index after the result, from 1024 px, where the sheet has the width (decisions-3 E5): the
+// change is then headed "Variation", the new column "Index après"; below, the change keeps "Index".
+.finish-sheet tbody .fs-after {
+  color: var(--ink-2);
+}
+
+.fs-head-wide {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .finish-sheet .fs-after {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .fs-head-narrow {
+    display: none;
+  }
+
+  .fs-head-wide {
+    display: inline;
+  }
+
+  .finish-sheet .fs-after {
+    padding-left: var(--sp-4);
+  }
+}
+
+// The place is a numeral printed in the sheet's ink column.
+.fs-numeral {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.25rem;
+  min-height: 2rem;
+  border-radius: var(--r-cell);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-numeral);
+  font-weight: 900;
+  font-size: var(--fs-md);
+  line-height: 1;
+}
+
+// Places 4 and below: the same figure, plain ink on the sheet's Tyvek (decisions-2 D2): the ink
+// block is kept for the podium, what ranks.
+.fs-numeral-plain {
+  background: transparent;
+  color: var(--ink);
+}
+
+// The winner's numeral on the accent: what is current on the sheet is the winner.
+.fs-winner .fs-numeral {
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+// The rider column takes what the figures leave; the team line ends in an ellipsis inside it.
+.fs-rider {
+  width: 100%;
+  max-width: 0;
+}
+
+.fs-name {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+
+  // The whole row links to the rider: the name's hit area covers its row.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+// "POGAČAR Tadej": the family name in capitals, on a finish sheet only (timekeeper's convention).
+.fs-family {
+  text-transform: uppercase;
+}
+
+.fs-nation {
+  margin-left: var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+}
+
+.fs-team {
+  display: block;
+  overflow: hidden;
+  min-width: 0;
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.fs-gap abbr {
+  text-decoration: none;
+  color: var(--ink-2);
+}
+
+.fs-gap-none {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+// A rider's line reached by its fragment (#tadej-pogacar): marked by the ink rule of the current
+// line and a shaded ground, not by colour alone.
+.finish-sheet tr:target,
+.abandons li:target {
+  background: var(--tyvek-shade);
+  box-shadow: inset 4px 0 0 var(--ink);
+}
+
+@media (max-width: 639px) {
+  .finish-sheet {
+    th,
+    td {
+      padding-inline: 4px;
+    }
+  }
+
+  .fs-numeral {
+    min-width: 1.875rem;
+    min-height: 1.75rem;
+    font-size: var(--fs-base);
+  }
+
+  .fs-gap,
+  .fs-delta {
+    font-size: var(--fs-sm);
+  }
+
+  // The nation code goes from the line (its spoken name stays for screen readers).
+  .fs-nation > [aria-hidden] {
+    display: none;
+  }
+}
+
+// The name's short form ("POGAČAR T.") is for a phone; the full form is printed elsewhere.
+.fs-name-short {
+  display: none;
+}
+
+// Every row prints on two lines on a phone: the name abbreviated, never cut ("FAMILY G.", the
+// given name's initials; decisions-3 E2), the team under it (decisions-2 D1). The full name stays
+// the link's accessible name: visually hidden, never removed.
+@media (max-width: 479px) {
+  .fs-name {
+    display: block;
+  }
+
+  .fs-name-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fs-name-short {
+    display: inline;
+  }
+
+  .fs-nation {
+    margin-left: 0;
+  }
+
+  // The team is set lighter than the name and wraps to two lines at most, never a row of
+  // ellipses (decisions-4 F3): the rider's name leads the row.
+  .fs-team {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-weight: 600;
+    font-size: var(--fs-2xs);
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+// The smallest phones (decisions-2 D5): the head's ink column narrows to about 72 px with its
+// numeral scaled to match, and the title scales with the width; the head keeps its right padding.
+@media (max-width: 399px) {
+  .sheet-numeral {
+    min-width: 4.5rem;
+    padding-inline: var(--sp-2);
+  }
+
+  .sheet-numeral-figure {
+    font-size: 3rem;
+
+    &[data-digits='3'] {
+      font-size: 2.25rem;
+    }
+
+    &[data-digits='4'],
+    &[data-digits='5'] {
+      font-size: 1.75rem;
+    }
+  }
+
+  .sheet-head-text {
+    padding-left: var(--sp-3);
+  }
+
+  .sheet-title-stage,
+  .stage-page .sheet-title > span:first-child {
+    font-size: clamp(var(--fs-lg), 7.5vw - 0.125rem, 1.75rem);
+  }
+
+  // "VINGEGAARD J." keeps its line in the narrow rider column: one step smaller, never broken
+  // inside a word (a name with spaces wraps at a space).
+  .fs-name {
+    font-size: var(--fs-sm);
+  }
+}
+
+// The bib column shows from 360 px (Form: "Dos. (from 360 px)").
+@media (max-width: 359px) {
+  .finish-sheet .fs-bib {
+    display: none;
+  }
+
+  // The summary's place stands under its figure, so the rider's name keeps the line.
+  .sheet-move-figures {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .finish-sheet tbody tr:hover {
+    background: var(--tyvek-shade);
+    cursor: pointer;
+  }
+
+  .fs-name:hover,
+  .sheet-winner-name a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-decoration-color: currentColor;
+    text-underline-offset: 3px;
+  }
+}
+
+// The abandons: grouped by status, small plates for the bibs.
+.abandons {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.abandons-list {
+  display: grid;
+  gap: var(--sp-4);
+
+  dt {
+    font-family: var(--font-bib);
+    font-stretch: var(--stretch-band);
+    font-weight: 800;
+    font-size: var(--fs-sm);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--sp-1) var(--sp-4);
+    margin-top: var(--sp-2);
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 36px;
+    scroll-margin-top: calc(var(--header-h) + var(--sp-3));
+  }
+
+  a {
+    color: var(--ink);
+  }
+}
+
+.abandons-count {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+// A communiqué: the commissaires' notice, boxed by a dashed rule.
+.communique {
+  display: grid;
+  gap: var(--sp-2);
+  max-width: 62ch;
+  padding: var(--sp-4);
+  border: 1px dashed var(--tarmac-line);
+  border-radius: var(--r-strip);
+}
+
+.communique-title {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 720px) {
+  .sheet > :not(.sheet-head) {
+    margin-inline: var(--sp-5);
+  }
+
+  .sheet-podium {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    gap: var(--sp-6);
+  }
+
+  .sheet-winner {
+    margin: var(--sp-2) 0 0;
+  }
+
+  .sheet-numeral {
+    min-width: 7.5rem;
+  }
+
+  .sheet-head-text {
+    padding: var(--sp-5) var(--sp-6);
+  }
+}
+
+// Pinned objects are posed once: a 12 px drop with one overshoot, 420 ms (Interaction thesis).
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-winner {
+    animation: pose var(--dur-pose) cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-winner {
+    animation: fade-in var(--dur-reduced) linear both;
+  }
+}
+
+@keyframes pose {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// The stage bar: fixed at the bottom of a phone, sticky under the header from 1024 px.
+.stage-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 15;
+  border-top: 1px solid var(--tarmac-rule);
+  background: var(--tyvek);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  view-transition-name: stage-bar;
+}
+
+.stage-bar-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  max-width: var(--content-max);
+  height: var(--stage-bar-h);
+  margin: 0 auto;
+  padding-inline: var(--gutter-left) var(--gutter-right);
+}
+
+.stage-bar-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  min-height: 44px;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  .icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+// No label may cross into the middle column: it ends in an ellipsis inside its own.
+.stage-bar-step > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// A championship's long event names ("Contre-la-montre") give way to the plate figure ("CLM") on a
+// phone; the full name stays in the link's spoken text.
+.stage-bar-short {
+  display: none;
+}
+
+@media (max-width: 479px) {
+  .stage-bar-long {
+    display: none;
+  }
+
+  .stage-bar-short {
+    display: inline;
+  }
+}
+
+.stage-bar-next {
+  justify-content: flex-end;
+}
+
+.stage-bar-current {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+// On the edition page the middle control says what it opens: "Étapes" / "Épreuves" (decisions-3 E3).
+.stage-bar-word {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+// The stage grid: a native popover, opened from the bar's middle plate.
+.stage-grid {
+  inset: auto 0 calc(var(--stage-bar-h) + env(safe-area-inset-bottom, 0px));
+  width: min(100%, var(--content-max));
+  max-height: 70dvh;
+  margin: 0 auto;
+  padding: var(--sp-4) var(--gutter-right) var(--sp-4) var(--gutter-left);
+  overflow-y: auto;
+  border: var(--object-edge);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+
+  &::backdrop {
+    background: var(--scrim);
+  }
+}
+
+.stage-grid-title {
+  margin-bottom: var(--sp-3);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stage-grid-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+  gap: var(--sp-2);
+
+  .plate {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+.stage-grid-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-5);
+  margin-top: var(--sp-3);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage-grid:popover-open {
+    animation: grid-in var(--dur-base) var(--ease-out);
+  }
+}
+
+@keyframes grid-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stage-bar {
+    position: sticky;
+    top: calc(var(--header-h) + 1px);
+    order: -1;
+    // Full-bleed like the header, and flush under it (the page's top padding goes); its inner row
+    // keeps the content width, so ‹ › align with the sheet.
+    margin-top: calc(-1 * var(--sp-4));
+    margin-inline: calc(50% - 50vw);
+    border-top: 0;
+    border-bottom: 1px solid var(--tarmac-rule);
+    padding-bottom: 0;
+  }
+
+  // 100vw counts a classic scrollbar: the few pixels it adds never scroll the page sideways.
+  body:has(.stage-bar) {
+    overflow-x: clip;
+  }
+
+  .stage-grid {
+    inset: calc(var(--header-h) + var(--stage-bar-h) + 1px) 0 auto;
+    border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes grid-in {
+      from {
+        opacity: 0;
+        translate: 0 -8px;
+      }
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stage-bar-step:hover span:not(.sr-only) {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .stage-bar-current:hover {
+    background: var(--tyvek-shade);
+  }
+}
+
+// The edition: the other editions as small plates under the title.
+.edition-years ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-2);
+  margin-top: var(--sp-1);
+
+  .plate {
+    min-width: 3.25rem;
+    min-height: 32px;
+  }
+}
+
+// The GC podium beside the winner's bib: three numerals and three names.
+.edition-podium {
+  display: grid;
+  gap: var(--sp-3);
+
+  ol {
+    display: grid;
+    border-top: 1px solid var(--tarmac-rule);
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-3);
+    min-height: 48px;
+    border-bottom: 1px solid var(--tarmac-rule);
+  }
+
+  a {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .fs-numeral[data-first] {
+    box-shadow: inset 0 0 0 1px var(--accent-edge);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+.edition-podium-gap {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+
+  // "m.t." prints as on the finish sheet: no dotted underline beside the rider links.
+  abbr {
+    text-decoration: none;
+  }
+}
+
+// The stages: a plate per stage, its winner; the date and type fold under the winner on a phone.
+.edition-stages {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.stage-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: var(--sp-2);
+    border-bottom: 1px solid var(--tarmac-rule);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    padding-block: var(--sp-1);
+    border-bottom: 2px solid var(--ink);
+    font-family: var(--font-bib);
+    font-stretch: var(--stretch-band);
+    font-weight: 800;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  tbody th {
+    width: 1%;
+    padding-left: 0;
+  }
+
+  .plate-md {
+    min-width: 3rem;
+    min-height: 40px;
+  }
+
+  // A stage that is not a road stage carries its type as a small plate beside its number
+  // (decisions-4 F6): the two plates hold one line, centred on each other.
+  tbody th {
+    white-space: nowrap;
+
+    .plate {
+      vertical-align: middle;
+    }
+
+    .plate + .plate {
+      margin-left: var(--sp-1);
+    }
+  }
+
+  .st-date {
+    white-space: nowrap;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+
+  .st-winner a,
+  .st-rise a {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  // A cell holding an event's podium: its rows meet the table's rules; the row's plate faces place 1.
+  td:has(> .edition-podium) {
+    padding-block: 0;
+  }
+
+  tbody tr:has(.edition-podium) > * {
+    vertical-align: top;
+  }
+
+  tbody tr:has(.edition-podium) > th {
+    padding-top: var(--sp-1);
+  }
+
+  // The date reads on place 1's line (a 48 px line, text centred in it).
+  tbody tr:has(.edition-podium) > .st-date {
+    padding-top: var(--sp-3);
+  }
+
+  // The biggest index rise of the stage: a rider and a figure, at the right.
+  .st-rise {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.st-none {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+// A championship's events, each with its podium inside the table's cell: the table's own rules are
+// the only ones (no hairline a padding away from another), the event plate faces place 1.
+.stage-table .edition-podium {
+  gap: 0;
+
+  ol {
+    border-top: 0;
+  }
+
+  li:last-child {
+    border-bottom: 0;
+  }
+
+  .st-none {
+    margin: 0;
+  }
+
+  .st-none a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+  }
+}
+
+.st-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+@media (max-width: 719px) {
+  .stage-table .st-date,
+  .stage-table .st-rise {
+    display: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .st-sub {
+    display: none;
+  }
+}
+
+// The laptop table is set to its content (decisions-4 F6): the winner takes its name's width, the
+// biggest rise follows it at once, and the slack is left after the rise, not spread between them.
+// The smallest phones: the winner's band ("Champion, course en ligne") keeps clear of the pins and
+// takes two balanced lines, never one word alone on the second.
+@media (max-width: 359px) {
+  .sheet-winner .bib-band {
+    padding-inline: 40px;
+    letter-spacing: 0.04em;
+    text-wrap: balance;
+  }
+}
+
+@media (min-width: 1024px) {
+  // The date takes its own width in every stage table, the championship's events included.
+  .stage-table .st-date {
+    width: 1%;
+  }
+
+  .stage-table:has(.st-rise) {
+    .st-date,
+    .st-winner {
+      width: 1%;
+      white-space: nowrap;
+    }
+
+    .st-rise {
+      text-align: left;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stage-table tbody tr:hover {
+    background: var(--tyvek-shade);
+  }
+}
+
+// One row of year plates in the edition head on a phone (decisions-3 E6): EditionView marks the
+// plates beyond the current year's nearest neighbours.
+@media (max-width: 479px) {
+  .edition-years li[data-narrow='hide'] {
+    display: none;
+  }
+}
+
+@media (max-width: 374px) {
+  .edition-years li[data-narrow] {
+    display: none;
+  }
+}
+
+// The event winners beside the bib fill the laptop sheet only (r3-3); on a narrower sheet the
+// events table follows the bib at once and says the same.
+@media (max-width: 1023px) {
+  .edition-winners {
+    display: none;
+  }
+}

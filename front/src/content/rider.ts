@@ -56,6 +56,10 @@ export type RiderContent = {
     season: (year: number, count: number) => { title: string, count: string },
     columns: { date: string, race: string, place: string, delta: string },
     place: (rank: string, of: number) => string,
+    /** After his place printed on its plate: "sur 175". */
+    of: (n: number) => string,
+    /** The spoken name of a stage plate that links to its sheet; it starts with the visible figure's words. */
+    sheetLabel: (name: string) => string,
     status: Record<string, string>,
     notCounted: string,
     warmUp: string,
@@ -138,12 +142,14 @@ const fr: RiderContent = {
   },
   results: {
     title: 'Résultats',
-    scope: 'Courses UCI hommes élite sur route depuis 2019. Ouvre une ligne pour voir son calcul.',
+    scope: 'Courses UCI hommes élite sur route depuis 2019. La course ou l’étape mène à sa feuille d’arrivée, le reste de la ligne ouvre son calcul.',
     season: (year, count) => ({ title: `Saison ${year}`, count: `${count} résultat${count > 1 ? 's' : ''}` }),
     columns: {
       date: 'Date', race: 'Course', place: 'Place', delta: 'Index',
     },
     place: (rank, of) => `${rank} sur ${of}`,
+    of: (n) => `sur ${n}`,
+    sheetLabel: (name) => `${name}, feuille d’arrivée`,
     status: {
       DNF: 'Abandon', DNS: 'Non-partant', OTL: 'Hors délais', DSQ: 'Disqualifié', NR: 'Non classé',
     },
@@ -240,12 +246,14 @@ const en: RiderContent = {
   },
   results: {
     title: 'Results',
-    scope: 'UCI elite men’s road races since 2019. Open a line to see its calculation.',
+    scope: 'UCI elite men’s road races since 2019. The race or the stage leads to its finish sheet; the rest of the line opens its calculation.',
     season: (year, count) => ({ title: `${year} season`, count: `${count} result${count > 1 ? 's' : ''}` }),
     columns: {
       date: 'Date', race: 'Race', place: 'Place', delta: 'Index',
     },
     place: (rank, of) => `${rank} of ${of}`,
+    of: (n) => `of ${n}`,
+    sheetLabel: (name) => `${name}, finish sheet`,
     status: {
       DNF: 'Did not finish', DNS: 'Did not start', OTL: 'Outside time limit', DSQ: 'Disqualified', NR: 'Unranked',
     },

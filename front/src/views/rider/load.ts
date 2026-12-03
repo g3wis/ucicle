@@ -3,6 +3,8 @@ import { db } from '../../server/db';
 import {
   indexVersion, rankingRows, type IndexVersion, type RankedRider, type RatingStatus,
 } from '../../server/index-data';
+import { stageSlugOf, type Competition } from '../../server/races';
+import { editionPath, sheetRowAnchor, stagePath } from '../../app/nav';
 import type { RaceKind } from '../../content/rider';
 
 /**
@@ -32,6 +34,16 @@ export type RiderResultRow = {
   status: string,
   rank: number | null,
   team: string | null,
+  /**
+   * The finish sheet that prints this result, with his line marked (`#<rider slug>`): a stage's
+   * sheet, or the edition page for a one-day race and a final GC (their sheet is printed there).
+   * Null when the competition belongs to no series (no race page yet).
+   */
+  sheetHref: string | null,
+  /** The edition page of the competition (a stage race's heading links there); null without series. */
+  editionHref: string | null,
+  /** The stage's number and letter from its slug (0 for the prologue): the figure of its plate. */
+  stage: { number: number, letter: string | null } | null,
   calc: null | {
     before: number, delta: number, k: number, wClass: number | null, wType: number | null,
     multiplier: number, fieldSize: number,
@@ -80,7 +92,42 @@ export type RiderResult = { kind: 'found', data: RiderData } | { kind: 'moved', 
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
-export async function loadRider(_lang: Lang, slug: string): Promise<RiderResult> {
+type SheetSource = {
+  kind: RaceKind, status: string, series_slug: string | null, edition_year: number | null,
+  comp_kind: Competition['kind'] | null, stage_slug: string | null, race_name: string | null,
+  race_type_code: string | null, edition_races: number | null,
+};
+
+/** The stage's figure from its French slug: `etape-1a` is 1 and "a", `prologue` is 0. */
+function stageOf(slug: string | null): RiderResultRow['stage'] {
+  if (slug === 'prologue') return { number: 0, letter: null };
+  const m = slug ? /^etape-(\d{1,2})([ab])?$/.exec(slug) : null;
+  return m ? { number: Number(m[1]), letter: m[2] ?? null } : null;
+}
+
+/**
+ * Where a result is printed, following the edition page's own rules (src/server/races.ts,
+ * loadEdition): a stage or prologue has its sheet; a final GC sits on the edition page; a one-day
+ * race or a championship with a single race in its edition is the edition page itself, otherwise
+ * each race of the edition has its own sheet (`course`, `contre-la-montre`). A final GC prints
+ * only its finishers, so a GC abandon links to the edition without a fragment.
+ */
+function sheetHrefOf(lang: Lang, riderSlug: string, x: SheetSource): { sheet: string | null, edition: string | null } {
+  if (!x.series_slug || !x.edition_year) return { sheet: null, edition: null };
+  const year = Number(x.edition_year);
+  const edition = editionPath(lang, x.series_slug, year);
+  const anchor = sheetRowAnchor(riderSlug);
+  let slug = x.stage_slug && x.stage_slug !== 'classement-general' ? x.stage_slug : null;
+  if (!slug && x.comp_kind) slug = stageSlugOf(x.race_name ?? '', x.comp_kind, x.race_type_code);
+  if (x.kind === 'gc_final') return { sheet: x.status === 'FIN' ? `${edition}${anchor}` : edition, edition };
+  if (x.kind === 'stage' || x.kind === 'prologue' || x.comp_kind === 'stage_race') {
+    return { sheet: slug ? `${stagePath(lang, x.series_slug, year, slug)}${anchor}` : edition, edition };
+  }
+  if ((x.edition_races ?? 0) <= 1 || !slug) return { sheet: `${edition}${anchor}`, edition };
+  return { sheet: `${stagePath(lang, x.series_slug, year, slug)}${anchor}`, edition };
+}
+
+export async function loadRider(lang: Lang, slug: string): Promise<RiderResult> {
   if (!/^[a-z0-9-]{2,120}$/.test(slug)) return null;
   const sql = db();
   const [found] = await sql<{
@@ -138,9 +185,19 @@ export async function loadRider(_lang: Lang, slug: string): Promise<RiderResult>
     sql`select c.id, c.competition_id, c.date::text, c.season, c.kind, c.stage_number, c.stage_label, c.class_code, c.is_grand_tour,
                c.competition_name, comp.country_iso2, comp.start_date::text as race_start, comp.end_date::text as race_end, c.finishers_count, res.status, res.rank, res.team_name,
                rc.index_before, rc.delta, rc.k, rc.w_class, rc.w_type, rc.multiplier, rc.field_size, rc.in_top, rc.duels_counted,
-               rc.duels_won, rc.duels_expected, rc.index_after
+               rc.duels_won, rc.duels_expected, rc.index_after,
+               se.slug as series_slug, extract(year from comp.start_date)::int as edition_year, comp.kind as comp_kind,
+               ra.stage_slug, ra.name as race_name, ra.race_type_code, ed.races as edition_races
         from result res join classification c on c.id = res.classification_id
         left join competition comp on comp.id = c.competition_id
+        left join race_series se on se.id = comp.series_id
+        left join race ra on ra.id = c.race_id
+        -- The races of a one-day or championship edition (all its competitions of that year): one
+        -- race means the edition page is its sheet. A stage race skips the count (one-time filter).
+        left join lateral (
+          select count(*)::int as races from competition c2 join race r2 on r2.competition_id = c2.id
+          where comp.kind <> 'stage_race' and c2.series_id = comp.series_id and c2.edition_year = comp.edition_year
+        ) ed on true
         left join rating_change rc on rc.rating_version_id = ${v} and rc.classification_id = c.id and rc.rider_id = res.rider_id
         where res.rider_id = ${r} and not c.cancelled
         order by c.date desc, (c.kind = 'gc_final') desc, c.id desc`,
@@ -165,39 +222,45 @@ export async function loadRider(_lang: Lang, slug: string): Promise<RiderResult>
   ]);
   const teammates = (await Promise.all(mateRanks.map((m) => rankingRows(version, m.rank, m.rank)))).flat();
 
-  const rows: RiderResultRow[] = results.map((x) => ({
-    classificationId: Number(x.id),
-    competitionId: Number(x.competition_id),
-    raceStart: x.race_start ?? null,
-    raceEnd: x.race_end ?? null,
-    date: x.date,
-    season: Number(x.season),
-    kind: x.kind,
-    stageNumber: num(x.stage_number),
-    stageLabel: x.stage_label,
-    classCode: x.class_code,
-    isGrandTour: Boolean(x.is_grand_tour),
-    competition: x.competition_name,
-    country: x.country_iso2 ?? null,
-    finishers: num(x.finishers_count),
-    status: x.status,
-    rank: num(x.rank),
-    team: x.team_name,
-    calc: x.index_before === null ? null : {
-      before: Number(x.index_before),
-      delta: Number(x.delta),
-      k: Number(x.k),
-      wClass: num(x.w_class),
-      wType: num(x.w_type),
-      multiplier: Number(x.multiplier),
-      fieldSize: Number(x.field_size),
-      inTop: Boolean(x.in_top),
-      counted: Number(x.duels_counted),
-      won: Number(x.duels_won),
-      expected: Number(x.duels_expected),
-      after: Number(x.index_after),
-    },
-  }));
+  const rows: RiderResultRow[] = results.map((x) => {
+    const where = sheetHrefOf(lang, found.slug, x as unknown as SheetSource);
+    return {
+      classificationId: Number(x.id),
+      competitionId: Number(x.competition_id),
+      raceStart: x.race_start ?? null,
+      raceEnd: x.race_end ?? null,
+      date: x.date,
+      season: Number(x.season),
+      kind: x.kind,
+      stageNumber: num(x.stage_number),
+      stageLabel: x.stage_label,
+      classCode: x.class_code,
+      isGrandTour: Boolean(x.is_grand_tour),
+      competition: x.competition_name,
+      country: x.country_iso2 ?? null,
+      finishers: num(x.finishers_count),
+      status: x.status,
+      rank: num(x.rank),
+      team: x.team_name,
+      sheetHref: where.sheet,
+      editionHref: where.edition,
+      stage: x.kind === 'stage' || x.kind === 'prologue' ? stageOf(x.stage_slug) : null,
+      calc: x.index_before === null ? null : {
+        before: Number(x.index_before),
+        delta: Number(x.delta),
+        k: Number(x.k),
+        wClass: num(x.w_class),
+        wType: num(x.w_type),
+        multiplier: Number(x.multiplier),
+        fieldSize: Number(x.field_size),
+        inTop: Boolean(x.in_top),
+        counted: Number(x.duels_counted),
+        won: Number(x.duels_won),
+        expected: Number(x.duels_expected),
+        after: Number(x.index_after),
+      },
+    };
+  });
 
   const params = version.parameters;
   const threshold = typeof params.experience_threshold === 'number' ? params.experience_threshold : 10;

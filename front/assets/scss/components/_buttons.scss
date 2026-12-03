@@ -24,9 +24,11 @@
 }
 
 .button-primary {
-  background: var(--tyvek);
-  border-color: var(--tyvek);
-  color: var(--ink);
+  // The primary action wears the accent (palette "Route de jour"): ink on yellow, a darker edge
+  // because yellow on the light ground is 1.07:1.
+  background: var(--accent);
+  border-color: var(--accent-edge);
+  color: var(--on-accent);
   --focus: var(--focus-on-tarmac);
 
   // Not able to act yet, but a button from the start (D16): no fill, the dashed slot's grey as a
@@ -67,7 +69,7 @@
 @media (hover: hover) and (pointer: fine) {
   // The bib's own edge grammar: a hard 2 px edge, no blur. Not while pressed: the press wins.
   .button-primary:hover:not(:disabled):not(:active) {
-    box-shadow: 0 2px 0 rgb(0 0 0 / 45%);
+    box-shadow: var(--shadow-hard-raised);
   }
 
   @media (prefers-reduced-motion: no-preference) {

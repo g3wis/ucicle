@@ -1,0 +1,382 @@
+// A series (/courses/<course>/): one Tyvek sheet. The identity card in its head, the title holder
+// and the most titled under ink bands, then the winners since 2019 in ruled lines, each year a
+// plate leading to its edition.
+
+.series-head {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--tarmac-rule);
+}
+
+.series-kind {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.series-title {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+// The identity card's printed line keeps its own row: "France", the class plate and the editions
+// count on one line.
+.series-head .series-meta {
+  display: flex;
+  align-items: center;
+}
+
+.series-aka {
+  max-width: 62ch;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  text-wrap: pretty;
+}
+
+.series-aka-label {
+  margin-right: var(--sp-1);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+// The honours: each answer under its ink band; side by side from 720 px, a rule between them.
+.series-honours {
+  display: grid;
+  gap: var(--sp-5);
+}
+
+.series-honour {
+  display: grid;
+  align-content: start;
+  gap: 0;
+}
+
+.series-band {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-cell);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.series-honour-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  min-height: 56px;
+  padding-block: var(--sp-3);
+  border-bottom: 1px solid var(--tarmac-rule);
+}
+
+.series-holder .plate {
+  min-width: 3.5rem;
+  min-height: 40px;
+}
+
+.series-holder-who {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 2px;
+  min-width: 0;
+}
+
+.series-holder-label {
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+
+.series-holder-name {
+  color: var(--ink);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-lg);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-line);
+  text-underline-offset: 3px;
+  text-transform: uppercase;
+}
+
+.series-holder-team {
+  overflow: hidden;
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.series-most-count {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.series-most-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-2);
+
+  .plate {
+    min-width: 3rem;
+    min-height: 32px;
+  }
+
+  // A 32 px year plate reaches a 44 px target: its hit area runs 6 px above and below, and the
+  // wrapped rows sit 12 px apart so two hit areas never overlap.
+  .plate-link {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px 0;
+    }
+  }
+}
+
+// The winners since 2019: Année (the class plate and the UCI name under the year) | Vainqueur |
+// 2e | 3e | Étapes; a championship: Année | En ligne | Contre-la-montre, each with its 2nd and 3rd
+// on one line under the winner. Below 720 px a race's 2nd and 3rd also go under the winner.
+.series-winners {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.winners-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: var(--sp-2);
+    border-bottom: 1px solid var(--tarmac-rule);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    padding-block: var(--sp-1);
+    border-bottom: 2px solid var(--ink);
+    font-family: var(--font-bib);
+    font-stretch: var(--stretch-band);
+    font-weight: 800;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .wt-year {
+    width: 1%;
+    padding-left: 0;
+
+    .plate-md {
+      min-width: 3.75rem;
+      min-height: 40px;
+    }
+  }
+
+  // The number of stages: plain figures, right-aligned under their head.
+  .wt-stages {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  tbody .wt-stages {
+    font-variant-numeric: tabular-nums;
+  }
+
+  // "2e", "3e": a French ordinal keeps its suffix in lower case ("2E" reads as a code).
+  thead .wt-place {
+    text-transform: none;
+  }
+
+  abbr {
+    text-decoration: none;
+  }
+}
+
+// The year plate, then the edition's class plate (when it differs from the series' class) and its
+// UCI name.
+.wt-edition {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-1);
+  min-width: 4rem;
+}
+
+.wt-class {
+  margin-top: 2px;
+}
+
+.winners-table-champ .wt-winner {
+  width: 45%;
+}
+
+.wt-name {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-line);
+  text-underline-offset: 3px;
+}
+
+// The UCI name sets the year column's width (7 rem on a phone, 10 rem from 720 px) so it wraps on
+// words, not on every hyphen.
+.wt-official {
+  min-width: 7rem;
+  max-width: 10rem;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+// The 2nd and the 3rd: one small line under the winner, a rule between them. Each part carries
+// its rule on its left; the line is pulled left by that rule and its padding, and the outer box
+// clips it, so a part that wraps to the start of a line shows no rule (the 4 px of padding around
+// keep the focus ring of a link visible).
+.wt-podium {
+  display: block;
+  overflow: hidden;
+  margin: 0 -4px -4px;
+  padding: var(--sp-1) 4px 4px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+
+  abbr {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wt-name {
+    font-weight: 400;
+  }
+}
+
+.wt-podium-line {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  margin-left: calc(-1 * var(--sp-2) - 1px);
+
+  > span {
+    padding-inline: var(--sp-2);
+    border-left: 1px solid var(--ink-line);
+  }
+}
+
+.winners-table .wt-place {
+  font-size: var(--fs-sm);
+
+  .wt-name {
+    font-weight: 400;
+  }
+}
+
+@media (max-width: 719px) {
+  // A race's 2nd and 3rd: their own columns from 720 px, one line under the winner below.
+  .winners-table .wt-place {
+    display: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .wt-podium-stacked {
+    display: none;
+  }
+
+  .winners-table-race .wt-winner {
+    width: 34%;
+  }
+
+  .wt-official {
+    min-width: 10rem;
+  }
+}
+
+.wt-none {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 479px) {
+  .winners-table {
+    th,
+    td {
+      padding-inline: 6px;
+    }
+
+    .wt-year {
+      padding-left: 0;
+    }
+  }
+
+  .winners-table-champ .wt-winner {
+    font-size: var(--fs-sm);
+  }
+}
+
+@media (min-width: 720px) {
+  .series-head {
+    padding: var(--sp-5) var(--sp-5) var(--sp-5);
+  }
+
+  .series-honours {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: var(--sp-6);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .winners-table tbody tr:hover {
+    background: var(--tyvek-shade);
+  }
+
+  .wt-name:hover,
+  .series-holder-name:hover {
+    text-decoration-thickness: 2px;
+    text-decoration-color: currentColor;
+  }
+}
+
+// The last row's rule already closes the winners list: no second rule above the provenance.
+.series-winners + .sheet-foot {
+  border-top: 0;
+}
+
+// The head spans the sheet like the shared sheet head (the sheet indents its other children).
+.series-sheet > .series-head {
+  margin-inline: 0;
+}

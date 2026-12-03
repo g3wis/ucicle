@@ -1,11 +1,14 @@
 import type { Lang } from '../i18n/language';
+import type { StaticPage } from '../app/nav';
 
-// Owner: rules clone. Every visible string of the About page, in both languages.
-// Voice: tutoiement, short sentences, peloton vocabulary. No emoji, no U+2014.
-// French punctuation (: ? « ») carries a no-break space, so it never starts a line.
+// Every visible string of the About page and of the 404 and 500 pages, in both languages.
+// Voice: tutoiement where the page speaks to the player (the game, the rules, the privacy), plain
+// facts elsewhere; short sentences, peloton vocabulary. No emoji, no U+2014.
+// French punctuation (: ? ; « ») carries a no-break space, so it never starts a line.
 // The page leads with what the Help panel does not say (decisions/round-3.md, D18): the data and
-// the rule of the starting hint first, then the rules in short, with a button to the Help panel,
-// which keeps the example bib.
+// the rule of the starting hint first, then the race pages and the calendar (2026-12-02: where
+// their figures come from, what they never show and why), then the rules in short, with a link to
+// the game's Help panel, which keeps the example bib.
 
 export type AboutSection = {
   /** Anchor of the section (/a-propos/#donnees). Stable: links may point to it. */
@@ -13,18 +16,36 @@ export type AboutSection = {
   title: string,
 };
 
+/** One line of a data sheet: a label, what it says, and the page that shows it, if any. */
+export type AboutFact = {
+  term: string,
+  text: string,
+  link?: { label: string, page: StaticPage },
+};
+
 export type AboutContent = {
+  /** The head tags of the page. */
+  head: { title: string, description: string },
   title: string,
+  /** The page index: its landmark name. Its links reuse the section titles. */
+  toc: string,
   data: AboutSection & {
     /** The data sheet: what comes from where, who can be guessed, when it changes. */
-    facts: { term: string, text: string }[],
+    facts: AboutFact[],
     hintTitle: string,
     hintText: string[],
+  },
+  races: AboutSection & {
+    /** Where the race pages and the calendar take their figures from. */
+    facts: AboutFact[],
+    absentTitle: string,
+    /** What a race page never prints, and why. */
+    absentText: string[],
   },
   rules: AboutSection & {
     /** The rules in three sentences. The Help panel tells the rest, on its example bib. */
     summary: string,
-    /** The button that opens the Help panel (#help) over this page. */
+    /** The link to the game's Help panel (/jeu/#help). */
     readHelp: string,
     /** The page's way back to the board, under the rules. */
     play: string,
@@ -52,7 +73,17 @@ export type AboutContent = {
 // whose hints are career results (years 2006 to 2023). The hint rule below is the DataRide
 // loader's (last 52 weeks, most UCI points). Confirm that loader has run in production before
 // this page ships, or the page describes a rule the live hints do not follow yet.
-// OWNER: confirm the monthly refresh of the list (functions/README.md, cron `0 0 1 * *`).
+// OWNER: confirm the monthly refresh of the list (functions/README.md, cron `0 0 1 * *`); until
+// then the page says 'régulièrement' / 'regularly' and states no frequency.
+
+// Sources of the Races section: PRODUCT.md "Races and calendar (facts, 2026-12-02)",
+// functions/migrations/0003_races.sql (race_series, calendar_entry), functions/src/cli/calendar.ts
+// (uci.org calendar, linked to the DataRide competition once its results arrive),
+// .bunshin/research/synthesis.md sections 5 and 8 (what is never shown). The section says where
+// the stamps are printed (the foot of every sheet, the calendar's "relevé du"), never a frequency.
+// OWNER: the calendar collector's schedule (yarn collect:calendar) is not stated in the
+// repository: confirm it before the page says how often uci.org is read. Confirm too that uci.org's
+// terms allow the reuse of its calendar (synthesis section 2, option A).
 
 // OWNER: confirm https://github.com/g3wis/ucicle/issues may be shown as the place to report a data
 // error (public repository, issues open to players).
@@ -65,7 +96,13 @@ export type AboutContent = {
 // "Aucune mesure d’audience." / "No audience measurement." to the privacy section.
 
 const fr: AboutContent = {
+  head: {
+    title: 'À propos d’Ucicle : données, courses et règles',
+    description: 'D’où viennent les résultats, le calendrier et les données des coureurs, ce que les pages '
+      + 'de course n’affichent pas, comment est choisi l’indice de départ, et les règles du jeu.',
+  },
   title: 'À propos d’Ucicle',
+  toc: 'Sur cette page',
   data: {
     id: 'donnees',
     title: 'Données',
@@ -81,23 +118,23 @@ const fr: AboutContent = {
       },
       {
         term: 'Index Ucicle',
-        text: 'Les résultats UCI des hommes élite sur route depuis 2019, recalculés chaque nuit. La méthode est '
-          + 'détaillée sur la page « Comment l’index est calculé ».',
+        text: 'Les résultats UCI des hommes élite sur route depuis 2019, recalculés chaque nuit.',
+        link: { label: 'Comment l’index est calculé', page: 'method' },
       },
       {
         term: 'Coureurs du jeu',
         text: 'Les mille premiers du classement mondial UCI sur route, hommes élite, et les cent premiers '
           + 'de chaque classement depuis 2016, retraités compris. Un coureur sorti du classement garde sa '
-          + 'dernière équipe UCI ; un coureur de club ou d’équipe nationale est « sans équipe UCI ». '
+          + 'dernière équipe UCI ; un coureur de club ou d’équipe nationale est « sans équipe UCI ». '
           + 'Tu peux proposer n’importe lequel.',
       },
       {
         term: 'Coureur mystère',
-        text: 'Tiré au sort chaque jour à 5 h UTC parmi les cent premiers du classement actuel '
+        text: 'Tiré au sort chaque jour à 5 h UTC parmi les cent premiers du classement actuel '
           + 'dont on connaît l’équipe, la taille, le poids et au moins un résultat. '
-          + 'À Paris, c’est 6 h en hiver et 7 h en été.',
+          + 'À Paris, c’est 6 h en hiver et 7 h en été.',
       },
-      { term: 'Coureurs du jeu, mise à jour', text: 'La liste des coureurs du jeu est refaite une fois par mois.' },
+      { term: 'Coureurs du jeu, mise à jour', text: 'La liste des coureurs du jeu est refaite régulièrement.' },
     ],
     hintTitle: 'L’indice de départ',
     hintText: [
@@ -109,6 +146,45 @@ const fr: AboutContent = {
         + 'fois, l’indice le dit (2×) et donne les années.',
     ],
   },
+  races: {
+    id: 'courses',
+    title: 'Courses et calendrier',
+    facts: [
+      {
+        term: 'Résultats des courses',
+        text: 'UCI DataRide, pour les courses que couvre l’index : hommes élite sur route, depuis la saison 2019. '
+          + 'Chaque feuille d’arrivée donne l’ordre complet, les abandons et ce que le résultat a fait à l’index '
+          + 'de chaque coureur. La date de la collecte est imprimée au pied de chaque feuille.',
+        link: { label: 'Toutes les courses', page: 'races' },
+      },
+      {
+        term: 'Une course, plusieurs éditions',
+        text: 'DataRide donne un identifiant par saison, pas par course. Ucicle regroupe lui-même les éditions '
+          + 'd’une même course, y compris quand elle change de nom.',
+      },
+      {
+        term: 'Courses à venir',
+        text: 'Le calendrier de uci.org, tel que l’UCI le publie : DataRide ne liste pas les courses à venir. '
+          + 'La date du relevé est imprimée sur le calendrier. Une course à venir garde sa case vainqueur vide '
+          + 'jusqu’à ses résultats.',
+        link: { label: 'Le calendrier', page: 'calendar' },
+      },
+      {
+        term: 'Saison',
+        text: 'Le calendrier suit la saison UCI, de la mi-octobre à la mi-octobre, nommée par l’année où elle '
+          + 'se termine : la saison 2027 commence en octobre 2026. Une édition porte l’année de son départ.',
+      },
+    ],
+    absentTitle: 'Ce que les pages de course n’affichent pas',
+    absentText: [
+      'Ni villes, ni distances, ni profils, ni côtes : les données de l’UCI que lit Ucicle ne les contiennent '
+        + 'pas, et le site n’invente rien.',
+      'Ni classement général après chaque étape : Ucicle n’a que le général final, et ne le recalcule pas en '
+        + 'additionnant les temps d’étape, où manquent les bonifications et les pénalités.',
+      'Un contre-la-montre par équipes ou une étape annulée garde sa place dans la liste des étapes, sous forme '
+        + 'de communiqué : aucun classement individuel n’y est publié.',
+    ],
+  },
   rules: {
     id: 'regles',
     title: 'Règles',
@@ -116,7 +192,7 @@ const fr: AboutContent = {
       + 'qui compare ton coureur au mystère : âge, taille, poids, pays et équipe. Trouvé ou pas, '
       + 'le dossard mystère se retourne et son numéro devient ton score : 3/5 si tu l’as trouvé '
       + 'au troisième essai, X/5 en rouge si tu l’as raté.',
-    readHelp: 'Lire l’aide',
+    readHelp: 'Lire l’aide du jeu',
     play: 'Jouer l’étape du jour',
   },
   report: {
@@ -144,7 +220,13 @@ const fr: AboutContent = {
 };
 
 const en: AboutContent = {
+  head: {
+    title: 'About Ucicle: data, races and rules',
+    description: 'Where the results, the calendar and the rider data come from, what race pages do not show, '
+      + 'how the starting hint is chosen, and the rules of the game.',
+  },
   title: 'About Ucicle',
+  toc: 'On this page',
   data: {
     id: 'data',
     title: 'Data',
@@ -160,8 +242,8 @@ const en: AboutContent = {
       },
       {
         term: 'Ucicle index',
-        text: 'The UCI results of elite men on the road since 2019, recomputed every night. The method is '
-          + 'set out on the page “How the index is calculated”.',
+        text: 'The UCI results of elite men on the road since 2019, recomputed every night.',
+        link: { label: 'How the index is calculated', page: 'method' },
       },
       {
         term: 'Game riders',
@@ -171,10 +253,10 @@ const en: AboutContent = {
       },
       {
         term: 'Mystery rider',
-        text: 'Drawn at random every day at 05:00 UTC from the top hundred of the current ranking '
+        text: 'Drawn at random every day at 05:00 UTC from the top hundred of the current ranking '
           + 'whose team, height, weight and at least one result are known.',
       },
-      { term: 'Game riders, updates', text: 'The list of the game’s riders is rebuilt once a month.' },
+      { term: 'Game riders, updates', text: 'The game’s list of riders is rebuilt regularly.' },
     ],
     hintTitle: 'The starting hint',
     hintText: [
@@ -186,6 +268,45 @@ const en: AboutContent = {
         + 'and gives the years.',
     ],
   },
+  races: {
+    id: 'races',
+    title: 'Races and calendar',
+    facts: [
+      {
+        term: 'Race results',
+        text: 'UCI DataRide, for the races the index covers: elite men on the road, since the 2019 season. '
+          + 'Each finish sheet gives the full order, the abandons and what the result did to each rider’s '
+          + 'index. The collection date is printed at the foot of every sheet.',
+        link: { label: 'All races', page: 'races' },
+      },
+      {
+        term: 'One race, many editions',
+        text: 'DataRide gives one identifier per season, not per race. Ucicle groups the editions of a race '
+          + 'itself, including when the race changes its name.',
+      },
+      {
+        term: 'Upcoming races',
+        text: 'The uci.org calendar, as the UCI publishes it: DataRide does not list upcoming races. '
+          + 'The date it was read is printed on the calendar. An upcoming race keeps its winner cell empty '
+          + 'until its results arrive.',
+        link: { label: 'The calendar', page: 'calendar' },
+      },
+      {
+        term: 'Season',
+        text: 'The calendar follows the UCI season, mid-October to mid-October, named after the year it ends '
+          + 'in: the 2027 season starts in October 2026. An edition carries the year it starts in.',
+      },
+    ],
+    absentTitle: 'What race pages do not show',
+    absentText: [
+      'No towns, distances, profiles or climbs: the UCI data Ucicle reads does not hold them, and the site '
+        + 'invents nothing.',
+      'No general classification after each stage: Ucicle holds only the final one, and does not rebuild it '
+        + 'by adding up stage times, which leave out time bonuses and penalties.',
+      'A team time trial or a cancelled stage keeps its place in the list of stages, as a communiqué: no '
+        + 'individual classification is published for it.',
+    ],
+  },
   rules: {
     id: 'rules',
     title: 'Rules',
@@ -193,7 +314,7 @@ const en: AboutContent = {
       + 'with the mystery rider: age, height, weight, country and team. Found or not, the mystery bib turns '
       + 'over and its number becomes your score: 3/5 if you found them on the third try, a red X/5 if you '
       + 'missed.',
-    readHelp: 'Read the help',
+    readHelp: 'Read the game’s help',
     play: 'Play today’s stage',
   },
   report: {
@@ -220,3 +341,69 @@ const en: AboutContent = {
 };
 
 export const about: Record<Lang, AboutContent> = { fr, en };
+
+// ---- The 404 and the 500 (src/views/notFound) ---------------------------------------------------
+// One sentence, the rider search (404 only), and the ways out to the site's sections. The sentence
+// follows the path: a race, an edition or a stage that the data does not hold says so. The 500
+// keeps its title and sentence in index-common.ts (serverError).
+
+/** What the missing path was meant to be, read from its shape. */
+export type NotFoundKind = 'page' | 'race' | 'edition' | 'stage' | 'season' | 'rider';
+
+/** The ways out: the four sections of the navigation, and the home for the 500. */
+export type WayOut = 'races' | 'calendar' | 'ranking' | 'game' | 'home';
+
+export type NotFoundContent = {
+  /** The ink band of the communiqué. */
+  band: string,
+  title: string,
+  text: Record<NotFoundKind, string>,
+  /** The heading of the ways out. */
+  waysTitle: string,
+  /** Each way out: its name (the navigation's word) and what is found there. */
+  ways: Record<WayOut, { label: string, note: string }>,
+};
+
+const notFoundFr: NotFoundContent = {
+  band: 'Communiqué',
+  title: 'Cette page n’existe pas',
+  text: {
+    page: 'Le lien est peut-être ancien. Cherche un coureur par son nom, ou repars d’une section du site.',
+    race: 'Aucune course à cette adresse dans les données d’Ucicle : hommes élite sur route, courses UCI depuis 2019.',
+    edition: 'Cette édition n’est pas dans les données d’Ucicle : hommes élite sur route, courses UCI depuis 2019.',
+    stage: 'Cette étape n’est pas dans les données de l’édition.',
+    season: 'Cette saison n’est pas dans le calendrier d’Ucicle.',
+    rider: 'Aucun coureur à cette adresse dans les données d’Ucicle.',
+  },
+  waysTitle: 'Repartir',
+  ways: {
+    races: { label: 'Courses', note: 'Les résultats depuis 2019' },
+    calendar: { label: 'Calendrier', note: 'La saison en cours' },
+    ranking: { label: 'Classement', note: 'L’index Ucicle' },
+    game: { label: 'Jeu', note: 'Le coureur mystère du jour' },
+    home: { label: 'Accueil', note: 'Le top 10 et les derniers résultats' },
+  },
+};
+
+const notFoundEn: NotFoundContent = {
+  band: 'Communiqué',
+  title: 'This page does not exist',
+  text: {
+    page: 'The link may be old. Look a rider up by name, or start again from a section of the site.',
+    race: 'No race at this address in Ucicle’s data: elite men on the road, UCI races since 2019.',
+    edition: 'This edition is not in Ucicle’s data: elite men on the road, UCI races since 2019.',
+    stage: 'This stage is not in the edition’s data.',
+    season: 'This season is not in Ucicle’s calendar.',
+    rider: 'No rider at this address in Ucicle’s data.',
+  },
+  waysTitle: 'Start again from',
+  ways: {
+    races: { label: 'Races', note: 'Results since 2019' },
+    calendar: { label: 'Calendar', note: 'The current season' },
+    ranking: { label: 'Ranking', note: 'The Ucicle index' },
+    game: { label: 'Game', note: 'Today’s mystery rider' },
+    home: { label: 'Home', note: 'The top 10 and the latest results' },
+  },
+};
+
+export const notFound: Record<Lang, NotFoundContent> = { fr: notFoundFr, en: notFoundEn };

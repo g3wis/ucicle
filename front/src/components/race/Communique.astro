@@ -1,0 +1,13 @@
+---
+/** A stage without an individual classification, told as the commissaires' communiqué. */
+import { racesCommon } from '../../content/races-common';
+import type { Lang } from '../../i18n/language';
+
+interface Props { lang: Lang; kind: 'ttt' | 'cancelled' | 'missing' }
+const { lang, kind } = Astro.props;
+const c = racesCommon[lang].communique;
+---
+<aside class="communique" aria-labelledby="communique-title">
+  <p id="communique-title" class="communique-title">{c.title}</p>
+  <p>{c[kind]}</p>
+</aside>

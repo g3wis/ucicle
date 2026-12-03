@@ -1,14 +1,89 @@
 ---
+/**
+ * /a-propos/ and /en/about/ (prerendered). The H1 on the road, then one Tyvek sheet: each section
+ * opens on an ink band in spaced capitals, its facts printed as ruled lines. What the Help panel
+ * does not say comes first (D18): the data and the starting hint, then the race pages and the
+ * calendar (where their figures come from, what they never show), then the rules in short with
+ * the way to the game's Help panel (/jeu/#help, the game island opens it from the hash), how to
+ * report an error, and what stays in the browser. The page index sits under the H1 on a phone and
+ * becomes a rail on the right from 1024 px. Plain anchors: a shared /a-propos/#donnees opens on
+ * its section (the root scroll-padding keeps it clear of the header).
+ */
 import Base from '../../layouts/Base.astro';
-import AboutStatic from '../../app/AboutStatic';
-import { meta } from '../../content/meta';
+import Facts from './Facts.astro';
+import { about } from '../../content/about';
 import { PAGES } from '../../app/nav';
 import type { Lang } from '../../i18n/language';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const m = meta[lang].about;
+const a = about[lang];
+const {
+  data, races, rules, report, privacy,
+} = a;
+const toc = [data, races, rules, report, privacy];
+const titleId = (id: string) => `${id}-title`;
 ---
-<Base lang={lang} page="about" title={m.title} description={m.description} path={PAGES.about[lang]} alternates={PAGES.about}>
-  <AboutStatic lang={lang} />
+<Base lang={lang} page="about" title={a.head.title} description={a.head.description} path={PAGES.about[lang]} alternates={PAGES.about}>
+  <main id="main" class="index-page about-page">
+    <h1 class="page-title">{a.title}</h1>
+
+    <div class="about-layout">
+      <nav class="about-toc" aria-label={a.toc}>
+        <ul>
+          {toc.map((s) => <li><a href={`#${s.id}`}>{s.title}</a></li>)}
+        </ul>
+      </nav>
+
+      <div class="about-sheet">
+        <section class="about-section" id={data.id} aria-labelledby={titleId(data.id)}>
+          <h2 class="about-band" id={titleId(data.id)}>{data.title}</h2>
+          <div class="about-body">
+            <Facts lang={lang} facts={data.facts} />
+            <h3 class="about-subheading">{data.hintTitle}</h3>
+            {data.hintText.map((p) => <p>{p}</p>)}
+          </div>
+        </section>
+
+        <section class="about-section" id={races.id} aria-labelledby={titleId(races.id)}>
+          <h2 class="about-band" id={titleId(races.id)}>{races.title}</h2>
+          <div class="about-body">
+            <Facts lang={lang} facts={races.facts} />
+            <h3 class="about-subheading">{races.absentTitle}</h3>
+            <ul class="about-absent">
+              {races.absentText.map((p) => <li>{p}</li>)}
+            </ul>
+          </div>
+        </section>
+
+        <section class="about-section" id={rules.id} aria-labelledby={titleId(rules.id)}>
+          <h2 class="about-band" id={titleId(rules.id)}>{rules.title}</h2>
+          <div class="about-body">
+            <p>{rules.summary}</p>
+            <div class="about-actions">
+              <a class="button button-primary" href={PAGES.game[lang]}>{rules.play}</a>
+              <a class="button button-secondary" href={`${PAGES.game[lang]}#help`}>{rules.readHelp}</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="about-section" id={report.id} aria-labelledby={titleId(report.id)}>
+          <h2 class="about-band" id={titleId(report.id)}>{report.title}</h2>
+          <div class="about-body">
+            <p>{report.text}</p>
+            <div class="about-actions">
+              <a class="button button-secondary" href={report.href}>{report.link}</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="about-section" id={privacy.id} aria-labelledby={titleId(privacy.id)}>
+          <h2 class="about-band" id={titleId(privacy.id)}>{privacy.title}</h2>
+          <div class="about-body">
+            {privacy.text.map((p) => <p>{p}</p>)}
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
 </Base>

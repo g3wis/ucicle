@@ -1,0 +1,24 @@
+---
+// A stage sheet. An old series slug answers 301 to the current one; anything unknown is a real 404.
+import StageView from '../../../../../views/stage/StageView.astro';
+import NotFoundView from '../../../../../views/notFound/NotFoundView.astro';
+import { loadStage } from '../../../../../views/stage/load';
+import { cachePage } from '../../../../../server/http';
+import { editionPath, stagePath } from '../../../../../app/nav';
+
+const { series = '', year = '', stage = '' } = Astro.params;
+const result = await loadStage('en', series, year, stage);
+if (result?.kind === 'moved') return Astro.redirect(stagePath('en', result.series, Number(year), stage), 301);
+const data = result?.kind === 'found' ? result.data : null;
+// A one-day race prints its sheet on the edition page: the stage URL points there.
+if (data && data.edition.competition.kind !== 'stage_race' && data.edition.stages.length === 1) {
+  return Astro.redirect(editionPath('en', data.edition.series.slug, data.edition.year), 301);
+}
+if (data) {
+  const notModified = cachePage(Astro, `${data.version?.etag ?? 'none'}-stage-${data.edition.competition.id}-${data.stage.slug}`);
+  if (notModified) return notModified;
+} else {
+  Astro.response.status = 404;
+}
+---
+{data ? <StageView lang="en" data={data} /> : <NotFoundView lang="en" path={Astro.url.pathname} />}

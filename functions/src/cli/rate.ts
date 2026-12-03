@@ -32,7 +32,7 @@ async function dataState(sql: Sql): Promise<DataState> {
     `;
     const [range] = await sql<{ first: string | null, last: string | null }[]>`select min(date) as first, max(date) as last from classification`;
     const [run] = await sql<{ id: number, kind: string, status: string, finished_at: Date | null }[]>`
-        select id, kind, status, finished_at from job_run order by id desc limit 1
+        select id, kind, status, finished_at from job_run where kind in ('collect_full', 'collect_recent') order by id desc limit 1
     `;
     return {
         seasons: Object.fromEntries(seasons.map(row => [String(row.season), row.classifications])),

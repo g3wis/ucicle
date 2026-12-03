@@ -80,7 +80,8 @@
 }
 
 // Wins by number of tries, then the losses, printed like a results sheet (D17): one thin rule per
-// row, no slab. No track behind the rules: the tarmac is the axis.
+// row, no slab. No track behind the rules: the road is the axis. The rules are --tarmac-line
+// (3.5:1 on the light road); today's is ink (13.5:1), the only dark one.
 .stats-dist {
   // Room for a three-digit count after the longest rule.
   --stats-end: 3rem;
@@ -118,17 +119,17 @@
   min-width: 0;
 }
 
-// A printed rule, square-ended. Today's is Tyvek at the same height: the rule says it, no tag.
+// A printed rule, square-ended. Today's is ink at the same height: the rule says it, no tag.
 .stats-dist-bar {
   display: block;
   flex: none;
   width: calc((100% - var(--stats-end)) * var(--share, 0));
   height: 8px;
-  background: var(--on-tarmac-2);
+  background: var(--tarmac-line);
   transform-origin: left center;
 
   [data-today] > .stats-dist-track > & {
-    background: var(--tyvek);
+    background: var(--on-tarmac);
   }
 }
 

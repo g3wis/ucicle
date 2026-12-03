@@ -1,0 +1,130 @@
+// The plate: a small Tyvek number plate, repeated for every race figure (.bunshin/direction.md,
+// "The plate"). The figure is a bib numeral (Archivo 62/900, tabular); an optional band word
+// sits over it in band type. Current = on the accent; linked plates print in negative on hover.
+
+.plate {
+  --plate-h: var(--plate-md-h);
+
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
+  min-width: var(--plate-md-min);
+  min-height: var(--plate-h);
+  padding: 2px var(--sp-2);
+  border: var(--object-edge);
+  border-radius: var(--r-cell);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.plate-figure {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-numeral);
+  font-weight: 900;
+  font-size: var(--fs-plate-md);
+  line-height: 0.95;
+}
+
+.plate-band {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.plate-sm {
+  --plate-h: var(--plate-sm-h);
+
+  min-width: 1.75rem;
+  padding: 1px 5px;
+
+  .plate-figure {
+    font-size: var(--fs-plate-sm);
+  }
+}
+
+.plate-lg {
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+  border-radius: var(--r-bib);
+
+  .plate-figure {
+    font-size: var(--fs-plate-lg);
+    line-height: 0.85;
+  }
+
+  .plate-band {
+    font-size: var(--fs-sm);
+  }
+}
+
+.plate-current {
+  border-color: var(--accent-edge);
+  background: var(--accent);
+  color: var(--on-accent);
+
+  .plate-band {
+    color: var(--on-accent);
+  }
+}
+
+.plate-communique {
+  border-style: dashed;
+  border-color: var(--tarmac-line);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+
+// A 32 px md plate that is a link (a year, a stage) reaches a 44 px target without changing its
+// look: its hit area runs 6 px above and below. The stage grid's plates are 44 px already.
+.plate-link.plate-md {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+}
+
+.stage-grid-list .plate-link.plate-md::after {
+  content: none;
+}
+
+.plate-link:focus-visible {
+  outline: 2px solid var(--focus-on-tyvek);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plate-link:hover {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--on-ink);
+    box-shadow: var(--shadow-hard-raised);
+
+    .plate-band {
+      color: var(--on-ink-2);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .plate-link:hover {
+      transform: translateY(-1px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plate-link {
+    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+}

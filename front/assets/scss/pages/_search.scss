@@ -3,6 +3,8 @@
 // components/_page.scss.
 
 // ---- The field: Tyvek on the road, its list hangs from it ------------------------------------
+// On the light road (palette "Route de jour") Tyvek alone is 1.3:1 against the ground: the field
+// is drawn by its --tarmac-line edge (3.5:1), as the header's field is by its rule.
 
 .rider-search,
 .rank-jump {
@@ -47,12 +49,11 @@
   width: 100%;
   height: 48px;
   padding: 0 var(--sp-3);
-  border: 0;
+  border: 1px solid var(--tarmac-line);
   border-radius: var(--r-bib);
   background: var(--tyvek);
   color: var(--ink);
   font-size: var(--fs-base);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 35%);
   appearance: none;
 
   &::placeholder {
@@ -73,9 +74,9 @@
 
 // The list is open: the field and the list are one sheet.
 .rider-search-input[aria-expanded='true'] {
+  border-bottom-color: var(--ink-line);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-  box-shadow: none;
 }
 
 .rider-search-list {
@@ -87,11 +88,12 @@
   display: grid;
   gap: 2px;
   padding: var(--sp-1);
-  border: 1px solid var(--ink-line);
+  border: 1px solid var(--tarmac-line);
+  border-top: 0;
   border-radius: 0 0 var(--r-bib) var(--r-bib);
   background: var(--tyvek);
   color: var(--ink);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 35%);
+  box-shadow: var(--shadow-hard);
 
   &[hidden] {
     display: none;
@@ -339,6 +341,8 @@
 }
 
 // ---- The search page ---------------------------------------------------------------------------
+// The matches in two kinds, each under its count: the riders as the ranking's strips, the races
+// as strips without a numeral column (a race has no rank), their class on a plate.
 
 .search-page {
   gap: var(--sp-5);
@@ -346,8 +350,13 @@
 
 .search-results {
   display: grid;
-  gap: var(--sp-4);
+  gap: var(--sp-6);
   max-width: 48rem;
+}
+
+.search-section {
+  display: grid;
+  gap: var(--sp-3);
 }
 
 .search-count {
@@ -372,6 +381,19 @@
   }
 }
 
+// Two links on one line: 44 px targets side by side, wrapping on a narrow phone.
+.search-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-5);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 // A result strip: an unranked rider's index is printed under his status word, in secondary ink,
 // so it never reads as a ranked value.
 .search-value {
@@ -392,4 +414,174 @@
 .search-strip[data-ranked='false'] .search-index {
   color: var(--ink-2);
   font-size: var(--fs-md);
+}
+
+// ---- The rest of the first list, folded when both kinds match ----------------------------------
+// A link line of 44 px on the road: the disclosure that holds the rest of the first list, so the
+// second list starts on the first or second phone screen. Open, the line stays above the strips.
+
+.search-more {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.search-more-summary {
+  --focus: var(--focus-on-tarmac);
+
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  color: var(--on-tarmac);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search-more-summary:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+// ---- A race found: a Tyvek strip, the name over its kind, country and editions, the class plate --
+
+.search-series {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.series-strip {
+  --focus: var(--focus-on-tarmac);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-strip);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+
+  &:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.series-strip-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.series-strip-name {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: break-word;
+
+  // The whole strip answers the click and the tap, as a rider's strip does.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+// Its kind and the editions in the data, in band type: stacked on a phone, one printed line with
+// a rule between the two values where they fit.
+.series-strip-line {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink-2);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+
+// Its kind and its country code stay one line everywhere (a rule between them); the editions go
+// under them on a phone and beside them from 480 px.
+.series-strip-pair {
+  display: flex;
+  flex-wrap: wrap;
+
+  > span + span {
+    margin-left: var(--sp-2);
+    padding-left: var(--sp-2);
+    border-left: 1px solid var(--ink-line);
+  }
+}
+
+@media (min-width: 480px) {
+  .series-strip-line {
+    flex-direction: row;
+    flex-wrap: wrap;
+
+    > span + span {
+      margin-left: var(--sp-2);
+      padding-left: var(--sp-2);
+      border-left: 1px solid var(--ink-line);
+    }
+  }
+}
+
+.series-strip-plates {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.series-strip-plate {
+  display: flex;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .series-strip:hover {
+    box-shadow: var(--shadow-hard-raised);
+  }
+
+  .series-strip:hover .series-strip-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .series-strip {
+    transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .series-strip:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (forced-colors: active) {
+  .series-strip {
+    border: 1px solid CanvasText;
+  }
 }

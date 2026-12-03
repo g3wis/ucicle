@@ -167,3 +167,10 @@
     top: calc(var(--header-h) + 1px + var(--sp-6) + var(--game-air));
   }
 }
+
+@media (forced-colors: active) {
+  .game .guess-bib.bib-red,
+  .panel .guess-bib.bib-red {
+    border-top-width: 6px;
+  }
+}

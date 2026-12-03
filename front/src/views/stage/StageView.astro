@@ -1,0 +1,159 @@
+---
+/**
+ * The stage sheet (.bunshin/direction.md, "First viewport", stage sheet): the sheet's head with
+ * the stage number in the ink numeral column, the winner's bib pinned (his real race number as
+ * the numeral), what the stage did to the index (biggest rise, biggest fall), then the full
+ * finishing order, the abandons, the provenance stamp. The stage bar walks the edition. A stage
+ * without an individual classification is a communiqué (noindex, links followed).
+ */
+import Base from '../../layouts/Base.astro';
+import IndexMoves from '../../components/race/IndexMoves.astro';
+import WinnerBib from '../../components/race/WinnerBib.astro';
+import FinishSheet from '../../components/race/FinishSheet.astro';
+import Abandons from '../../components/race/Abandons.astro';
+import Provenance from '../../components/race/Provenance.astro';
+import StageBar from '../../components/race/StageBar.astro';
+import Communique from '../../components/race/Communique.astro';
+import Plate from '../../components/race/Plate.astro';
+import { racesCommon } from '../../content/races-common';
+import { stage as copy } from '../../content/stage';
+import { formatDay, nationName } from '../../i18n/format';
+import {
+  absolute, editionPath, PAGES, seriesPath, stagePath,
+} from '../../app/nav';
+import { seriesTitle } from '../../server/races';
+import type { Lang } from '../../i18n/language';
+import type { StageData } from './load';
+
+interface Props { lang: Lang; data: StageData }
+const { lang, data } = Astro.props;
+const {
+  edition, stage, index, sheet, version, editionFetched,
+} = data;
+const c = racesCommon[lang];
+const p = copy[lang];
+const series = seriesTitle(lang, edition.series, edition.competition);
+const editionName = `${series} ${edition.year}`;
+const stageName = c.stageName(stage);
+const path = stagePath(lang, edition.series.slug, edition.year, stage.slug);
+const alternates = {
+  fr: stagePath('fr', edition.series.slug, edition.year, stage.slug),
+  en: stagePath('en', edition.series.slug, edition.year, stage.slug),
+};
+const winner = sheet?.rows[0] ?? null;
+const figure = c.plateFigure(stage);
+const band = stage.number === 0 ? c.prologueBand : stage.number === null ? c.edition : c.stageBand;
+const typeWord = stage.raceType === 'ITT' ? c.timeTrial : stage.raceType === 'TTT' ? c.teamTimeTrial : c.roadRace;
+const total = edition.stages.length;
+const meta = [
+  typeWord,
+  sheet?.starters ? c.sheet.starters(sheet.starters) : null,
+  sheet?.finishers ? c.sheet.finishers(sheet.finishers) : null,
+].filter(Boolean) as string[];
+const classCode = edition.competition.classCode;
+const indexable = !!sheet && sheet.rows.length > 0;
+const title = p.title(editionName, stageName);
+const description = p.description({
+  edition: editionName,
+  stage: stageName,
+  date: formatDay(stage.date, lang),
+  winner: winner?.rider.name ?? null,
+  finishers: sheet?.finishers ?? null,
+});
+
+const jsonLd = [
+  {
+    '@type': 'SportsEvent',
+    name: `${editionName}, ${stageName}`,
+    sport: 'Road cycling',
+    startDate: stage.date,
+    endDate: stage.date,
+    eventStatus: stage.communique === 'cancelled' ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
+    url: absolute(path),
+    ...(edition.competition.countryIso2 ? { location: { '@type': 'Place', name: nationName(edition.competition.countryIso2, lang) ?? edition.competition.countryIso2, address: { '@type': 'PostalAddress', addressCountry: edition.competition.countryIso2 } } } : {}),
+    superEvent: { '@type': 'SportsEvent', name: editionName, url: absolute(editionPath(lang, edition.series.slug, edition.year)) },
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: c.races, item: absolute(PAGES.races[lang]) },
+      { '@type': 'ListItem', position: 2, name: series, item: absolute(seriesPath(lang, edition.series.slug)) },
+      { '@type': 'ListItem', position: 3, name: String(edition.year), item: absolute(editionPath(lang, edition.series.slug, edition.year)) },
+      { '@type': 'ListItem', position: 4, name: stageName, item: absolute(path) },
+    ],
+  },
+];
+---
+<Base
+  lang={lang}
+  page="stage"
+  title={title}
+  description={description}
+  path={path}
+  alternates={alternates}
+  noindex={!indexable}
+  jsonLd={indexable ? jsonLd : undefined}
+>
+  <main id="main" class="race-page stage-page" data-has-stage-bar>
+    <nav class="breadcrumb" aria-label={c.breadcrumb}>
+      <ol>
+        <li><a href={PAGES.races[lang]}>{c.races}</a></li>
+        <li><a href={seriesPath(lang, edition.series.slug)}>{series}</a></li>
+        <li><a href={editionPath(lang, edition.series.slug, edition.year)}>{edition.year}</a></li>
+        <li><span aria-current="page">{stageName}</span></li>
+      </ol>
+    </nav>
+
+    <article class="sheet" aria-labelledby="sheet-title">
+      <header class="sheet-head">
+        <p class="sheet-numeral" aria-hidden="true">
+          <span class="sheet-numeral-band">{band}</span>
+          <span class="sheet-numeral-figure" data-digits={figure.length}>{figure}</span>
+        </p>
+        <div class="sheet-head-text">
+          <p class="sheet-band"><span>{p.sheetBand}</span><span>{formatDay(stage.date, lang)}</span></p>
+          <h1 id="sheet-title" class="sheet-title">
+            <span class="sheet-title-race">{editionName}</span>
+            <span class="sheet-title-stage">{stageName}</span>
+          </h1>
+          <p class="sheet-meta">
+            {meta.map((m) => <span>{m}</span>)}
+          </p>
+          {(classCode || total > 1) && (
+            <p class="sheet-plates">
+              {classCode && <Plate value={classCode} size="sm" label={p.classLabel(classCode)} />}
+              {total > 1 && <Plate value={`${index + 1} / ${total}`} size="sm" label={p.ofStage(index + 1, total)} />}
+            </p>
+          )}
+        </div>
+      </header>
+
+      {winner && (
+        <div class="sheet-podium">
+          <WinnerBib row={winner} lang={lang} band={c.sheet.winner} timeLabel={p.winnerTime} />
+
+          {sheet && <IndexMoves sheet={sheet} lang={lang} title={stage.number === null ? p.summaryRace : p.summary} />}
+        </div>
+      )}
+
+      {stage.communique && <Communique lang={lang} kind={stage.communique} />}
+
+      {sheet && sheet.rows.length > 0 && (
+        <section class="sheet-order" aria-labelledby="sheet-order-title">
+          <h2 id="sheet-order-title" class="section-title">{c.sheet.orderTitle}</h2>
+          <FinishSheet rows={sheet.rows} lang={lang} caption={c.sheet.caption(`${editionName}, ${stageName}`)} timeTrial={stage.raceType === 'ITT'} />
+          <p class="sheet-note">{c.indexNote}</p>
+        </section>
+      )}
+
+      {sheet && <Abandons rows={sheet.out} lang={lang} />}
+
+      <footer class="sheet-foot">
+        <Provenance lang={lang} fetched={sheet?.fetchedAt ?? editionFetched} asOf={version?.asOf ?? null} />
+        {total > 1 && <p class="sheet-keys" aria-hidden="true">{c.sheet.keys}</p>}
+      </footer>
+    </article>
+
+    {total > 1 && <StageBar edition={edition} current={stage} lang={lang} />}
+  </main>
+</Base>

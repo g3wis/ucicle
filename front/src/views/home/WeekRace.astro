@@ -1,0 +1,84 @@
+---
+/**
+ * One race of "Cette semaine" (or of the latest finished races off-season), as the calendar prints
+ * it (.bunshin/direction.md, "Calendar"): a Tyvek strip with the date plate (on the accent while
+ * the race is on: what is current), the race's name linked to its edition (or to its series while
+ * DataRide has not published the edition), its status and country on a ruled line, its class plate,
+ * and its winner (of the race once finished, of the latest stage while it runs), whose name opens
+ * the finish sheet on his line. The whole strip is the race link's target; the winner's link sits
+ * above it.
+ */
+import { home } from '../../content/home';
+import { racesCommon } from '../../content/races-common';
+import { formatDay, formatDayShort, nationName, parseDay } from '../../i18n/format';
+import { LOCALES, type Lang } from '../../i18n/language';
+import { competitionName } from '../../i18n/races';
+import {
+  editionPath, riderPath, seriesPath, sheetRowAnchor, stagePath,
+} from '../../app/nav';
+import type { SheetRef, WeekRace } from './load';
+
+interface Props { race: WeekRace; lang: Lang }
+const { race, lang } = Astro.props;
+const w = home[lang].week;
+const rc = racesCommon[lang];
+
+const name = competitionName(lang, race.classCode ?? '', race.name, race.countryIso2);
+const href = race.series
+  ? (race.edition ? editionPath(lang, race.series, race.edition) : seriesPath(lang, race.series))
+  : null;
+
+// The date plate: the days as the figure ("2", "2–6", "28–2"), the month as its band.
+const oneDay = race.startDate === race.endDate;
+const sameMonth = race.startDate.slice(0, 7) === race.endDate.slice(0, 7);
+const month = (day: string): string => new Intl.DateTimeFormat(LOCALES[lang], { month: 'short', timeZone: 'UTC' })
+  .format(parseDay(day));
+const dayOf = (day: string): string => String(parseDay(day).getUTCDate());
+const figure = oneDay ? dayOf(race.startDate) : `${dayOf(race.startDate)}–${dayOf(race.endDate)}`;
+const band = oneDay || sameMonth ? month(race.startDate) : `${month(race.startDate)}–${month(race.endDate)}`;
+const spoken = oneDay
+  ? w.dates(formatDay(race.startDate, lang), null)
+  : w.dates(formatDayShort(race.startDate, lang), formatDay(race.endDate, lang));
+
+const country = nationName(race.countryIso2, lang);
+const sheetHref = (ref: SheetRef, slug: string): string => (
+  ref.stage ? stagePath(lang, ref.series, ref.year, ref.stage) : editionPath(lang, ref.series, ref.year)
+) + sheetRowAnchor(slug);
+const { result } = race;
+const label = result ? (result.stage ? rc.stageName(result.stage) : w.winner) : null;
+---
+<li class:list={['week-race', { 'week-race-link': href }]} data-status={race.status}>
+  <time
+    class:list={['plate', 'plate-md', 'week-date', { 'plate-current': race.status === 'running' }]}
+    datetime={race.startDate}
+  >
+    <span class="plate-band" aria-hidden="true">{band}</span>
+    <span class="plate-figure" aria-hidden="true">{figure}</span>
+    <span class="sr-only">{spoken}</span>
+  </time>
+  <div class="week-body">
+    <p class="week-name">
+      {href ? <a href={href}>{name}</a> : <span>{name}</span>}
+    </p>
+    <p class="week-meta">
+      <span class="week-status">{w.status[race.status]}</span>
+      {race.countryCode && (
+        <span class="week-nation"><span aria-hidden="true">{race.countryCode}</span><span class="sr-only">{country ?? race.countryCode}</span></span>
+      )}
+    </p>
+    {result && result.sheet && (
+      <p class="week-result">
+        <span class="week-result-label">{label}</span>
+        <a class="week-rider" href={sheetHref(result.sheet, result.rider.slug)}>{result.rider.name}<span class="sr-only">{w.toSheet}</span></a>
+      </p>
+    )}
+    {result && !result.sheet && (
+      <p class="week-result">
+        <span class="week-result-label">{label}</span>
+        <a class="week-rider" href={riderPath(lang, result.rider.slug)}>{result.rider.name}</a>
+      </p>
+    )}
+    {!result && race.status === 'finished' && <p class="week-result week-result-none">{w.pending}</p>}
+  </div>
+  {race.classCode && <span class="plate plate-sm week-class"><span class="plate-figure">{race.classCode}</span></span>}
+</li>

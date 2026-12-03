@@ -1,37 +1,55 @@
 // Design tokens: the single source for colours, type, space, radii and motion.
-// Contract: .bunshin/direction.md ("Le dossard"). Contrast ratios computed on 2026-11-16.
+// Contract: .bunshin/direction.md ("La feuille et les plaques", palette "Route de jour").
 
 :root {
+  // Palette "Route de jour" (.bunshin/direction.md, validated 2026-12-02): the road in full sun,
+  // white Tyvek, ink, and one yellow accent for what is current. Token names are kept from "Le
+  // dossard": --tarmac is the ground, whatever its value. Contrast computed 2026-12-02.
   // Ground: the road.
-  --tarmac: #2b2e33;
-  --tarmac-raised: #34383e;
-  --tarmac-hover: #3d4249;
-  --tarmac-rule: #44494f; // decorative separators only
-  --tarmac-line: #787e87; // 3.3:1 on tarmac: dashed bib outlines, disabled borders
-  --on-tarmac: #f7f7f4; // 12.7:1
-  --on-tarmac-2: #b9bec5; // 7.3:1
+  --tarmac: #dcdcd5;
+  --tarmac-raised: #cfcfc7;
+  --tarmac-hover: #c6c6be;
+  --tarmac-rule: #b9b9b0; // decorative separators only
+  --tarmac-line: #6f737a; // 3.5:1 on the ground: dashed bib outlines, table head rules
+  --on-tarmac: #111316; // 13.5:1
+  --on-tarmac-2: #4b5058; // 5.9:1
 
   // The bib: Tyvek and ink.
-  --tyvek: #f7f7f4;
+  --tyvek: #fdfcf8;
   --tyvek-bright: #fff;
-  --tyvek-shade: #e9eae4;
-  --ink: #111316; // 17.3:1 on Tyvek
-  --ink-2: #50565e; // 6.9:1 on Tyvek
-  --ink-line: #7d838b; // 3.6:1 on Tyvek: the rules of a printed line
+  --tyvek-shade: #efeee7;
+  --ink: #111316; // 18.1:1 on Tyvek
+  --ink-2: #3c4048; // 10.1:1 on Tyvek
+  --ink-line: #7d838b; // 3.7:1 on Tyvek: the rules of a printed line
+  --on-ink: #fdfcf8; // Tyvek type on an ink band or numeral column
+  --on-ink-2: #c3c6cc; // secondary type on ink, 10.9:1
 
-  // Meaning. Blue is "same as the mystery rider", red is the fifth and last bib.
-  --same: #1d5fd1; // white on it 5.8:1
+  // The accent: what is current (nav, current plate, the winner's column, today, primary button).
+  // Never a delta, a class, a gap or a text colour.
+  --accent: #ffcf33;
+  --on-accent: #111316; // 12.6:1
+  --accent-edge: #b8901a; // the accent's 1 px edge: yellow on the ground is 1.07:1, so an accent fill always has this edge or ink type
+
+  // Objects on the ground: the hard printed shadow and, where the ground is close, an edge.
+  --shadow-hard: 0 1px 0 rgb(0 0 0 / 35%);
+  --shadow-hard-raised: 0 2px 0 rgb(0 0 0 / 45%);
+  --object-edge: 1px solid var(--tarmac-rule);
+  --scrim: rgb(17 19 22 / 55%);
+
+  // Meaning, in the game only. Blue is "same as the mystery rider", red is the fifth and last bib.
+  --same: #1d5fd1; // white on it 5.8:1; 4.2:1 on the ground (UI boundary only)
   --on-same: #fff;
-  --red: #c8102e; // 5.5:1 on Tyvek
-  --red-on-tarmac: #ef5d72; // 4.2:1 on tarmac (large numerals and outlines)
+  --red: #c8102e; // 5.7:1 on Tyvek, 4.3:1 on the ground (large numerals and outlines only)
+  --red-on-tarmac: #b30e29; // 5.1:1 on the ground: the 5 and the X of the stats
 
   // Safety pins.
-  --pin: #9aa0a8;
-  --pin-dark: #6d737b;
+  --pin: #8a9098;
+  --pin-dark: #5e646c;
 
-  // Focus: Tyvek on the road, blue on a bib.
-  --focus-on-tarmac: #f7f7f4;
-  --focus-on-tyvek: #1d5fd1;
+  // Focus: an ink ring on the ground and on Tyvek; Tyvek on ink.
+  --focus-on-tarmac: #111316;
+  --focus-on-tyvek: #111316;
+  --focus-on-ink: #fdfcf8;
   --focus: var(--focus-on-tarmac);
 
   // Type. Archivo for bib numerals, wordmark and bands; Atkinson Hyperlegible Next for the rest.
@@ -66,17 +84,30 @@
   --r-bib: 6px;
   --r-strip: 4px; // a start-list strip (the index)
   --r-control: 8px;
-  --r-sheet: 16px;
+  --r-sheet: 6px; // a sheet: square corners like its plates and bibs (FINISH: 2, 4, 6 px)
 
   // Motion: mirrors src/motion/tokens.ts.
   --dur-fast: 140ms;
   --dur-base: 200ms;
   --dur-panel: 240ms;
+  --dur-exit: 180ms;
+  --dur-sheet: 240ms; // a sheet sliding 24 px between two race pages
+  --dur-pose: 420ms; // a pinned object posed once, and the history line
+  --dur-reduced: 120ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
   // Layout.
-  --header-h: 56px;
+  --header-h: 56px; // 64px from 1024 px (below)
+  --stage-bar-h: 52px; // the stage bar of a race sheet (bottom on a phone, under the header from 1024 px)
+  --sheet-row-min: 44px;
+  // Plates: the small Tyvek number plates of every race figure.
+  --plate-sm-h: 22px;
+  --plate-md-h: 32px;
+  --plate-md-min: 2.25rem;
+  --fs-plate-sm: 0.8125rem;
+  --fs-plate-md: 1.25rem;
+  --fs-plate-lg: clamp(4.5rem, 3.5rem + 4vw, 6.5rem);
   --content-max: 1040px; // the 1008 px game grid plus two 16 px gutters
   --gutter-left: max(16px, env(safe-area-inset-left, 0px));
   --gutter-right: max(16px, env(safe-area-inset-right, 0px));
@@ -85,4 +116,11 @@
   --facts-band-height: 3rem; // the facts band under the header, below 1024 px (two lines)
   --mystery-hero-height: 25rem; // the mystery bib's front from 1024 px: a fresh board's height (D15)
   --game-air: clamp(var(--sp-5), 5vh, var(--sp-7)); // the air above the game grid from 1024 px (D15)
+}
+
+// The navigation bar is one 64 px row from 1024 px (.bunshin/direction.md, "Navigation and logo").
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 64px;
+  }
 }

@@ -30,8 +30,8 @@
   text-wrap: pretty;
 }
 
-// What the index tells, under the H1 of the home and the ranking (decision E4): the method page's
-// own line, in the text face, a step above the computed line.
+// What the index tells, under the H1 (decision E4): the home prints the method page's own line,
+// the ranking its own lede, in the text face, a step above the computed line.
 .index-lede {
   max-width: 62ch;
   color: var(--on-tarmac);
@@ -39,19 +39,33 @@
   text-wrap: pretty;
 }
 
-// The breadcrumb: Accueil / Classement / the page.
+// The breadcrumb: Accueil / Classement / the page. Every item carries its separator in front of
+// it, inside the item (a wrap moves "/ Étape 10" as a unit), and the separator sits in the room the
+// item's negative margin takes back from the gap: the item that opens a line has its separator
+// outside the list's left edge, where the clip hides it (r4-5). A slash never starts a line, the
+// same rule as the sheet head's band. The clip keeps the focus ring of the first link.
 .breadcrumb ol {
+  --crumb-sep: 1.5rem;
+
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-2);
+  gap: var(--sp-1) var(--crumb-sep);
   color: var(--on-tarmac-2);
   font-size: var(--fs-sm);
+  clip-path: inset(calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2) + 2px));
 }
 
-.breadcrumb li + li::before {
+.breadcrumb li {
+  margin-left: calc(-1 * var(--crumb-sep));
+}
+
+.breadcrumb li::before {
   content: '/';
-  margin-right: var(--sp-2);
+  content: '/' / '';
+  display: inline-block;
+  width: var(--crumb-sep);
   color: var(--tarmac-line);
+  text-align: center;
 }
 
 .breadcrumb a {
@@ -117,22 +131,4 @@
       outline-offset: -3px;
     }
   }
-}
-
-.not-found {
-  @extend .index-page;
-}
-
-// The 44 px links keep their text on the column's left edge: the link's own padding hangs into
-// the gutter.
-.not-found-links {
-  display: grid;
-  gap: 0;
-  justify-items: start;
-}
-
-.not-found-links a {
-  display: inline-flex;
-  align-items: center;
-  margin-left: calc(-1 * var(--sp-2));
 }

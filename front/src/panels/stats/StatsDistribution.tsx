@@ -34,8 +34,8 @@ function todayRowOf(game: GameParticipation | null): number | null {
 /**
  * Wins by number of tries, then the losses, printed like a results sheet (D17): one thin rule
  * per row on the tarmac, its length proportional to the largest count, the count printed right
- * after it. Today's rule is Tyvek; its sentence says "today" to assistive tech only. The row
- * labels follow the score's grammar: 1 to 5 for a win, the red X for a missed stage.
+ * after it. Today's rule is ink, the others grey; its sentence says "today" to assistive tech
+ * only. The row labels follow the score's grammar: 1 to 5 for a win, the red X for a missed stage.
  */
 export default function StatsDistribution({ figures, todayGame }: Props) {
   const { lang, content } = useApp();

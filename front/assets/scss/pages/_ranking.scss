@@ -14,6 +14,26 @@
   max-width: 64ch;
 }
 
+// Below 1024 px (decision F4 of refine round 4) the head is the H1 and one line: the count and
+// the date, the method link, set like the rail's notes (--fs-sm). The lede stands down, and the
+// page's own rider search goes (the header's search covers it), so the first strips are on a
+// phone's first screen. From 1024 px the lede and the rail's search print as before.
+@media (max-width: 1023px) {
+  .ranking-head .index-lede,
+  .ranking-tools .rider-search {
+    display: none;
+  }
+
+  .ranking-line {
+    font-size: var(--fs-sm);
+  }
+
+  // The link wraps as a unit, never as a lone word at the start of a line.
+  .ranking-line .ranking-method {
+    white-space: nowrap;
+  }
+}
+
 .ranking-method,
 .ranking-note a {
   color: var(--on-tarmac);
@@ -29,26 +49,12 @@
   }
 }
 
+// Below 1024 px the tools are "Aller au rang" alone, one line (F4); from 1024 px the rail stacks
+// the search over it.
 .ranking-tools {
   display: grid;
   gap: var(--sp-4);
   align-items: end;
-}
-
-@media (min-width: 768px) {
-  .ranking-tools {
-    grid-template-columns: minmax(0, 27rem) auto;
-    justify-content: start;
-    align-items: start;
-    gap: var(--sp-6);
-  }
-
-  // The search prints its sentence (no match, no answer) under its field: "Aller au rang" stays
-  // level with the field rather than with the form's foot. Its offset is the search label's line
-  // (--fs-sm at the body's 1.45) and the search form's 6 px gap.
-  .ranking-tools .rank-jump {
-    margin-top: calc(var(--fs-sm) * 1.45 + 6px);
-  }
 }
 
 .ranking-list {
@@ -74,10 +80,6 @@
   .ranking-tools {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-5);
-  }
-
-  .ranking-tools .rank-jump {
-    margin-top: 0;
   }
 
   .ranking-about {
@@ -111,7 +113,9 @@
   outline-offset: 2px;
 }
 
-// ---- Pagination: plain links, the current page printed on Tyvek -------------------------------
+// ---- Pagination: plain links, the current page on the accent ----------------------------------
+// The current page is what is current in this navigation (palette "Route de jour"): ink on the
+// accent with its edge, as the current section of the bar and the current plate of a stage bar.
 
 .pager-list {
   display: flex;
@@ -140,8 +144,9 @@
   text-transform: uppercase;
 
   &[aria-current='page'] {
-    background: var(--tyvek);
-    color: var(--ink);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent-edge);
+    color: var(--on-accent);
   }
 }
 

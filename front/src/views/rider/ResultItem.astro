@@ -4,9 +4,15 @@
  * printed line (date, race and class, place, delta, the chevron), opening the calculation line.
  * A line not counted (an abandon, a field too small) prints its status and "non compté".
  * A day dated in the calendar year before its UCI season (mid-October to December) shows its year.
+ *
+ * Every line leads to the sheet that prints it, his row marked (`#<slug>`): the race's name is
+ * the link, or, inside a stage race, the stage's plate (a plate links to its figure's page). His
+ * place is printed as the sheet prints it: a numeral in the ink column, a win on the accent.
  */
 import Delta from '../../components/index/Delta.astro';
+import Plate from '../../components/race/Plate.astro';
 import { rider as copy } from '../../content/rider';
+import { racesCommon } from '../../content/races-common';
 import { formatDay, formatDayShort, formatDecimal } from '../../i18n/format';
 import type { Lang } from '../../i18n/language';
 import type { RiderResultRow } from './load';
@@ -32,17 +38,38 @@ const {
 const name = short ? shortName(r) : raceName(r);
 const renamed = competition(r) !== r.competition;
 const date = r.date.slice(0, 4) === String(r.season) ? formatDayShort(r.date, lang) : formatDay(r.date, lang);
+// Inside a stage race, a stage is its plate ("10", "1a", "P"); everything else keeps its words.
+const plate = short && r.stage
+  ? racesCommon[lang].plateFigure({ number: r.stage.number, letter: r.stage.letter, raceType: 'IRR' })
+  : null;
+const placed = r.status === 'FIN' && r.rank !== null;
+const warm = r.date < '2020-01-01';
 ---
 <li class="result-item">
   {r.calc ? (
     <details class="result-entry">
-      <summary class="result-line">
+      <summary class:list={['result-line', { 'result-line-plate': plate }]}>
         <span class="result-date">{date}</span>
         <span class="result-race">
-          <span class="result-race-name">{name}</span>
-          {!short && <span class="result-class">{r.classCode}{r.date < '2020-01-01' && `, ${c.results.warmUp}`}</span>}
+          {plate && r.sheetHref && <Plate value={plate} size="sm" href={r.sheetHref} label={c.results.sheetLabel(name)} class="result-stage-plate" />}
+          {plate && !r.sheetHref && (
+            <span class="result-stage"><span class="plate plate-sm" aria-hidden="true"><span class="plate-figure">{plate}</span></span><span class="sr-only">{name}</span></span>
+          )}
+          {!plate && (r.sheetHref
+            ? <a class="result-race-name result-sheet-link" href={r.sheetHref}>{name}</a>
+            : <span class="result-race-name">{name}</span>)}
+          {!short && (
+            <span class="result-class"><span class="plate plate-sm result-class-plate"><span class="plate-figure">{r.classCode}</span></span>{warm && <span>{c.results.warmUp}</span>}</span>
+          )}
         </span>
-        <span class="result-place">{placeText(r)}</span>
+        <span class="result-place">
+          {placed ? (
+            <>
+              <span class="result-rank" data-first={r.rank === 1 ? '' : undefined}>{r.rank}</span>
+              {r.finishers && <span class="result-of">{c.results.of(r.finishers)}</span>}
+            </>
+          ) : placeText(r)}
+        </span>
         <span class="result-delta"><Delta value={r.calc.delta} kind="index" lang={lang} /></span>
       </summary>
       <p class="result-calc">{c.results.calc({
@@ -58,13 +85,24 @@ const date = r.date.slice(0, 4) === String(r.season) ? formatDayShort(r.date, la
       {renamed && !short && <p class="result-calc result-uci">{c.results.uciName(r.competition)}</p>}
     </details>
   ) : (
-    <div class="result-line result-line-off">
+    <div class:list={['result-line', 'result-line-off', { 'result-line-plate': plate }]}>
       <span class="result-date">{date}</span>
       <span class="result-race">
-        <span class="result-race-name">{name}</span>
-        {!short && <span class="result-class">{r.classCode}</span>}
+        {plate && r.sheetHref && <Plate value={plate} size="sm" href={r.sheetHref} label={c.results.sheetLabel(name)} class="result-stage-plate" />}
+        {plate && !r.sheetHref && (
+          <span class="result-stage"><span class="plate plate-sm" aria-hidden="true"><span class="plate-figure">{plate}</span></span><span class="sr-only">{name}</span></span>
+        )}
+        {!plate && (r.sheetHref
+          ? <a class="result-race-name result-sheet-link" href={r.sheetHref}>{name}</a>
+          : <span class="result-race-name">{name}</span>)}
+        {!short && <span class="result-class"><span class="plate plate-sm result-class-plate"><span class="plate-figure">{r.classCode}</span></span></span>}
       </span>
-      <span class="result-place">{placeText(r)}</span>
+      <span class="result-place">{placed ? (
+        <>
+          <span class="result-rank" data-first={r.rank === 1 ? '' : undefined}>{r.rank}</span>
+          {r.finishers && <span class="result-of">{c.results.of(r.finishers)}</span>}
+        </>
+      ) : placeText(r)}</span>
       <span class="result-delta result-off">{c.results.notCounted}</span>
     </div>
   )}

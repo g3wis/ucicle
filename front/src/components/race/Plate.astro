@@ -1,0 +1,38 @@
+---
+/**
+ * The plate (.bunshin/direction.md, "The plate"): a small Tyvek number plate, the race figure
+ * printed as a bib numeral. Sizes: sm (a stage number in a line), md (the stage grid, the stage
+ * bar), lg (a sheet's head). The current plate is printed on the accent with aria-current; a
+ * linked plate prints in negative on hover. A communiqué plate (team time trial, cancelled stage)
+ * has a dashed edge. `label` is the spoken name ("Étape 10") when the figure alone says too little:
+ * printed as hidden text, not aria-label, so a current plate (a <span>) still has a name.
+ */
+interface Props {
+  value: string | number;
+  size?: 'sm' | 'md' | 'lg';
+  band?: string;
+  href?: string;
+  current?: boolean;
+  communique?: boolean;
+  label?: string;
+  class?: string;
+  /** For the view-transition direction script: "prev" / "next". */
+  dir?: 'prev' | 'next';
+}
+const {
+  value, size = 'md', band, href, current = false, communique = false, label, class: extra, dir,
+} = Astro.props;
+const Tag = href && !current ? 'a' : 'span';
+const text = String(value);
+---
+<Tag
+  class:list={['plate', `plate-${size}`, { 'plate-current': current, 'plate-communique': communique, 'plate-link': Tag === 'a' }, extra]}
+  href={Tag === 'a' ? href : undefined}
+  aria-current={current ? 'page' : undefined}
+  data-vt-dir={dir}
+  data-digits={text.length}
+>
+  {label && <span class="sr-only">{label}</span>}
+  {band && <span class="plate-band" aria-hidden={label ? 'true' : undefined}>{band}</span>}
+  <span class="plate-figure" aria-hidden={label ? 'true' : undefined}>{text}</span>
+</Tag>

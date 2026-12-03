@@ -1,29 +1,73 @@
 ---
 /**
- * A real 404 (the route sets the status): one sentence, the rider search (a GET form to the search
- * page that works without JavaScript, the combobox once the script runs), and the way to the
- * ranking and to the game.
+ * A real 404 (the route sets the status), and the 500 with kind="serverError". The page is a
+ * communiqué: a small Tyvek sheet with an ink band, the H1 and one sentence. The sentence follows
+ * the path: under /courses/ (/en/races/) it says the race, the edition or the stage is not in the
+ * data; under /calendrier/ the season; under /coureurs/ the rider. Then the rider search (a GET
+ * form to the search page that works without JavaScript, the combobox once the script runs), and
+ * the ways out: Courses, Calendrier, Classement, Jeu, in the navigation's order, printed as one
+ * ruled line. The 500 reads nothing from the database: no search, the way to the game
+ * (prerendered, it still works) and to the home.
  */
 import Base from '../../layouts/Base.astro';
 import RiderSearch from '../../components/search/RiderSearch.astro';
 import { meta } from '../../content/meta';
 import { indexCommon } from '../../content/index-common';
+import { notFound, type NotFoundKind, type WayOut } from '../../content/about';
 import { PAGES } from '../../app/nav';
 import type { Lang } from '../../i18n/language';
 
-interface Props { lang: Lang; path: string }
-const { lang, path } = Astro.props;
-const m = meta[lang].notFound;
-const c = indexCommon[lang];
+interface Props { lang: Lang; path: string; kind?: 'notFound' | 'serverError' }
+const { lang, path, kind = 'notFound' } = Astro.props;
+const server = kind === 'serverError';
+const m = server ? meta[lang].serverError : meta[lang].notFound;
+const n = notFound[lang];
+
+/** What the path was meant to be, from its segments (both languages). */
+function kindOf(p: string): NotFoundKind {
+  const parts = p.split('/').filter(Boolean);
+  if (parts[0] === 'en') parts.shift();
+  const [head, ...rest] = parts;
+  if (head === 'courses' || head === 'races') {
+    if (rest.length >= 3) return 'stage';
+    if (rest.length === 2) return 'edition';
+    if (rest.length === 1) return 'race';
+    return 'page';
+  }
+  if ((head === 'calendrier' || head === 'calendar') && rest.length >= 1) return 'season';
+  if ((head === 'coureurs' || head === 'riders') && rest.length >= 1) return 'rider';
+  return 'page';
+}
+
+const title = server ? indexCommon[lang].serverError.title : n.title;
+const text = server ? indexCommon[lang].serverError.text : n.text[kindOf(path)];
+const ways: WayOut[] = server ? ['game', 'home'] : ['races', 'calendar', 'ranking', 'game'];
+const links = ways.map((key) => ({ key, href: PAGES[key][lang], ...n.ways[key] }));
 ---
 <Base lang={lang} page="notFound" title={m.title} description={m.description} path={path} alternates={null} noindex>
-  <main id="main" class="not-found">
-    <h1 class="page-title">{c.notFound.title}</h1>
-    <p>{c.notFound.text}</p>
-    <RiderSearch lang={lang} id="nf" />
-    <ul class="not-found-links">
-      <li><a class="text-link" href={PAGES.ranking[lang]}>{c.notFound.ranking}</a></li>
-      <li><a class="text-link" href={PAGES.game[lang]}>{c.notFound.game}</a></li>
-    </ul>
+  <main id="main" class="index-page nf-page">
+    <section class="nf-sheet" aria-labelledby="nf-title">
+      <p class="nf-band">{n.band}</p>
+      <div class="nf-body">
+        <h1 class="nf-title" id="nf-title">{title}</h1>
+        <p class="nf-text">{text}</p>
+      </div>
+    </section>
+
+    {!server && <RiderSearch lang={lang} id="nf" />}
+
+    <nav class="nf-ways" aria-labelledby="nf-ways-title">
+      <h2 class="nf-ways-title" id="nf-ways-title">{n.waysTitle}</h2>
+      <ul data-count={links.length}>
+        {links.map((l) => (
+          <li>
+            <a href={l.href}>
+              <span class="nf-way-label">{l.label}</span>
+              <span class="nf-way-note">{l.note}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   </main>
 </Base>

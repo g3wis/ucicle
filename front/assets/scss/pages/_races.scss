@@ -1,0 +1,429 @@
+// The races index (/courses/): the H1 and its computed line on the road, the groups as an
+// in-page list, then one Tyvek sheet per group printing its races in ruled lines: the series
+// (its class plate only where the group mixes classes) | the year of its latest win (a plate when
+// it is older than the page's latest year) | that winner.
+
+.races-head {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.races-computed {
+  max-width: 62ch;
+  color: var(--on-tarmac);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.races-calendar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--on-tarmac);
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+// The groups: on a phone one band of links that scrolls sideways (the list scrolls, never the
+// page), like the calendar's months, so the first group's first race is on the first screen; the
+// count is on each group's band below. From 720 px a ruled grid of three columns, each name with
+// its count.
+.races-groups {
+  min-width: 0;
+}
+
+.races-groups ul {
+  display: flex;
+  gap: var(--sp-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  // Room for the focus ring, which the scrolling list would clip.
+  margin: -5px;
+  padding: 5px;
+  scroll-padding-inline: 5px;
+}
+
+.races-groups li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.races-groups a {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  height: 100%;
+  // 8 px each side, so the third group's name starts inside a 390 px screen: the cut name says
+  // the band scrolls.
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--tarmac-rule);
+  color: var(--on-tarmac);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.races-groups-name {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.races-groups-count {
+  display: none;
+  flex: none;
+  color: var(--on-tarmac-2);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 720px) {
+  .races-groups ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 var(--sp-5);
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--tarmac-rule);
+  }
+
+  .races-groups li {
+    border-bottom: 1px solid var(--tarmac-rule);
+  }
+
+  .races-groups a {
+    align-items: baseline;
+    justify-content: space-between;
+    padding: var(--sp-2) 0;
+    border-bottom: 0;
+    white-space: normal;
+  }
+
+  .races-groups-name {
+    font-size: var(--fs-sm);
+  }
+
+  .races-groups-count {
+    display: block;
+  }
+}
+
+// A group: an ink band (its name and count), sticky under the header while its table scrolls,
+// then its lines on Tyvek. A long group is a <details>: the band is its summary, closed at first.
+.races-group {
+  border: var(--object-edge);
+  border-radius: var(--r-strip);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+  scroll-margin-top: calc(var(--header-h) + var(--sp-3));
+}
+
+.races-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: calc(var(--r-strip) - 1px) calc(var(--r-strip) - 1px) 0 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-md);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.races-group-count {
+  color: var(--on-ink-2);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.races-group > .races-group-title,
+.races-group-summary {
+  position: sticky;
+  top: calc(var(--header-h) + 1px);
+  z-index: 5;
+}
+
+// The summary of a closed group: the same band, a chevron at its end that turns when it opens.
+.races-group-summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: calc(var(--r-strip) - 1px) calc(var(--r-strip) - 1px) 0 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  list-style: none;
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  .races-group-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: var(--sp-2);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus-on-tarmac);
+    outline-offset: 2px;
+  }
+}
+
+.races-group-folded:not([open]) > .races-group-summary {
+  border-radius: calc(var(--r-strip) - 1px);
+}
+
+.races-group-chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: var(--sp-3);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(90deg);
+}
+
+.races-group-folded[open] .races-group-chevron {
+  transform: rotate(-90deg);
+}
+
+.races-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: var(--sp-2);
+    border-bottom: 1px solid var(--tarmac-rule);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    padding-block: var(--sp-1);
+    border-bottom: 2px solid var(--ink);
+    font-family: var(--font-bib);
+    font-stretch: var(--stretch-band);
+    font-weight: 800;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  // The series' name and its class plate on one line, the plate going under a long name.
+  tbody .rt-name {
+    font-weight: 400;
+  }
+
+  .rt-name {
+    width: 55%;
+    padding-left: var(--sp-3);
+
+    a {
+      margin-right: var(--sp-2);
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-decoration-color: var(--ink-line);
+      text-underline-offset: 3px;
+    }
+  }
+
+  .rt-class {
+    vertical-align: 1px;
+  }
+
+  // The 32 px year plate reaches a 44 px target (its hit area runs 6 px above and below); the
+  // cell keeps 8 px above and below so the next row's target never overlaps it.
+  .rt-year {
+    width: 1%;
+    padding-block: var(--sp-2);
+    padding-right: 0;
+
+    .plate {
+      min-width: 3.25rem;
+      min-height: 32px;
+    }
+
+    .plate-link,
+    .rt-year-text {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -6px 0;
+      }
+    }
+  }
+
+  // The latest year: plain text in the text face with the ordinary underline of a link, like the
+  // winner beside it (decisions-3, E6), so it never reads as a plate that failed to render. It is
+  // centred in the plate's width so the column of years stays aligned.
+  .rt-year-text {
+    display: inline-grid;
+    place-items: center;
+    min-width: 3.25rem;
+    min-height: 32px;
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    text-decoration: underline;
+  }
+
+  .rt-winner {
+    padding-right: var(--sp-3);
+
+    a {
+      color: var(--ink);
+    }
+  }
+
+  // A long name breaks rather than push the table out of its sheet at 320 px.
+  .rt-name a,
+  .rt-winner a {
+    overflow-wrap: anywhere;
+  }
+}
+
+// Header cells of the two "latest winner" columns share one head, aligned with the year plate.
+.races-table thead .rt-latest {
+  padding-left: var(--sp-2);
+}
+
+.rt-none {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.races-foot {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--tarmac-rule);
+
+  .provenance {
+    color: var(--on-tarmac-2);
+  }
+}
+
+@media (max-width: 479px) {
+  .races-table {
+    th,
+    td {
+      padding-inline: 6px;
+    }
+
+    .rt-name {
+      width: 50%;
+      padding-left: var(--sp-3);
+    }
+
+    // The year column takes only its figure's width (plates and plain years centred in it), so
+    // the winner's name keeps its words whole at 320 px.
+    .rt-year {
+      text-align: center;
+
+      .plate,
+      .rt-year-text {
+        min-width: 0;
+      }
+
+      // The plain year prints at the winner's size beside it.
+      .rt-year-text {
+        font-size: var(--fs-sm);
+      }
+    }
+
+    .rt-winner {
+      padding-right: var(--sp-3);
+      font-size: var(--fs-sm);
+    }
+  }
+}
+
+// Below 360 px the race's name gives the winner's name room to keep its words whole.
+@media (max-width: 359px) {
+  .races-table .rt-name {
+    width: 44%;
+  }
+}
+
+@media (min-width: 720px) {
+  .races-table {
+    .rt-name {
+      padding-left: var(--sp-4);
+    }
+
+    .rt-winner {
+      padding-right: var(--sp-4);
+    }
+  }
+
+  .races-group-title {
+    padding-inline: var(--sp-4);
+  }
+
+  .races-group-chevron {
+    margin-right: var(--sp-4);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .races-table tbody tr:hover {
+    background: var(--tyvek-shade);
+  }
+
+  .races-table .rt-name a:hover {
+    text-decoration-thickness: 2px;
+    text-decoration-color: currentColor;
+  }
+
+  .races-groups a:hover .races-groups-name {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .races-group-summary:hover .races-group-title > span:first-child {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .races-group-chevron {
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+}

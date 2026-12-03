@@ -198,3 +198,32 @@ export function foldSearch(text: string): string {
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 }
+
+/**
+ * A race time as the commissaires print it: "3h58′08″" (hours only when there are some),
+ * "4′12″", "58″". Primes, never apostrophes.
+ */
+export function formatRaceTime(seconds: number): string {
+  const s = Math.round(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (h > 0) return `${h}h${pad(m)}′${pad(sec)}″`;
+  if (m > 0) return `${m}′${pad(sec)}″`;
+  return `${sec}″`;
+}
+
+/** A gap to the winner: "+32″", "+1′31″", "+0″" (the winner's own line prints his time). */
+export function formatGap(seconds: number): string {
+  return `+${formatRaceTime(seconds)}`;
+}
+
+/**
+ * A time trial gap: riders are timed apart, so a gap under a second is printed to the tenth
+ * ("+0,4″" / "+0.4″") rather than "+0″". Whole-second gaps print as formatGap.
+ */
+export function formatTrialGap(seconds: number, lang: Lang): string {
+  if (seconds <= 0 || Math.round(seconds) >= 1) return formatGap(seconds);
+  return `+${formatDecimal(seconds, lang)}″`;
+}

@@ -1,0 +1,113 @@
+---
+/**
+ * The finish sheet (.bunshin/direction.md, "Form"): one row per classified rider, as the
+ * commissaires print it. Pl. (the ink numeral column; the winner's on the accent) | Dos. (a small
+ * plate) | the rider and his team | Écart ("m.t." for the same time as the rider before) | the
+ * index change. Each row carries the rider's slug as its id, so a rider page can link to his line
+ * (`#tadej-pogacar`), which is then marked. The name prints "SURNAME Given" (the timekeeper's
+ * convention, finish sheets only) and its link covers the whole row. The bib column folds below 360 px.
+ * The winner's gap cell stays empty (his time is on the pinned bib above; decisions-2 D1), so the
+ * column is sized by the gaps; places 1 to 3 keep the ink numeral, the others print as plain
+ * figures (D2). Below 480 px the name prints "FAMILY G." (the given name's initials), never cut; the
+ * full name stays the link's accessible name (decisions-3 E2). From 1024 px the sheet adds the
+ * rider's index after this result, beside the change (E5).
+ */
+import Delta from '../index/Delta.astro';
+import { racesCommon } from '../../content/races-common';
+import {
+  formatGap, formatIndex, formatTrialGap, nationName,
+} from '../../i18n/format';
+import { riderPath } from '../../app/nav';
+import type { Lang } from '../../i18n/language';
+import type { SheetRow } from '../../server/races';
+
+interface Props {
+  rows: SheetRow[];
+  lang: Lang;
+  caption: string;
+  /** False on a classification with no index (out of scope): the column goes. */
+  deltas?: boolean;
+  /**
+   * A time trial: riders are timed apart, so only an exact tie is the same time. On a road race
+   * a gap is timed to the second (a gap under one second, or in the same second as the rider
+   * ahead, is "m.t.").
+   */
+  timeTrial?: boolean;
+}
+const {
+  rows, lang, caption, deltas = true, timeTrial = false,
+} = Astro.props;
+const c = racesCommon[lang].sheet;
+const showBib = rows.some((r) => r.bib);
+const showDelta = deltas && rows.some((r) => r.delta !== null);
+const showAfter = showDelta && rows.some((r) => r.indexAfter !== null);
+
+/** "Jan-Willem" gives "J.-W.", "Mads" gives "M.": each part's first letter, its hyphens kept. */
+const initials = (given: string): string => given.trim().split(/\s+/)
+  .map((word) => word.split('-').filter(Boolean).map((part) => `${Array.from(part)[0].toUpperCase()}.`).join('-'))
+  .join(' ');
+
+const gapOf = (r: SheetRow, i: number): { text: string, long: string | null, winner?: boolean } => {
+  if (i === 0) {
+    // A result published without a time (points, a raw mark) is not on the bib: it stays here.
+    if (!r.timeSeconds && r.resultRaw) return { text: r.resultRaw, long: null };
+    return { text: '', long: null, winner: true };
+  }
+  if (r.gapSeconds === null) return { text: '', long: c.noTime };
+  const prev = rows[i - 1];
+  const same = (a: number, b: number) => (timeTrial ? a === b : Math.round(a) === Math.round(b));
+  if (same(r.gapSeconds, 0) || (prev && prev.gapSeconds !== null && same(prev.gapSeconds, r.gapSeconds))) {
+    return { text: c.sameTime, long: c.sameTimeLong };
+  }
+  return { text: timeTrial ? formatTrialGap(r.gapSeconds, lang) : formatGap(r.gapSeconds), long: null };
+};
+---
+<table class:list={['finish-sheet', { 'finish-sheet-nobib': !showBib, 'finish-sheet-nodelta': !showDelta }]}>
+  <caption class="sr-only">{caption}</caption>
+  <thead>
+    <tr>
+      <th scope="col" class="fs-place"><abbr title={c.place}>{c.placeShort}</abbr></th>
+      {showBib && <th scope="col" class="fs-bib"><abbr title={c.bib}>{c.bibShort}</abbr></th>}
+      <th scope="col" class="fs-rider">{c.rider}</th>
+      <th scope="col" class="fs-gap">{c.gap}</th>
+      {showDelta && (
+        <th scope="col" class="fs-delta">
+          <abbr title={c.delta}><span class="fs-head-narrow">{c.deltaShort}</span><span class="fs-head-wide">{c.deltaWide}</span></abbr>
+        </th>
+      )}
+      {showAfter && <th scope="col" class="fs-after"><abbr title={c.indexAfterLong}>{c.indexAfter}</abbr></th>}
+    </tr>
+  </thead>
+  <tbody>
+    {rows.map((r, i) => {
+      const gap = gapOf(r, i);
+      return (
+        <tr id={r.rider.slug} class:list={{ 'fs-winner': i === 0 }}>
+          <th scope="row" class="fs-place"><span class:list={['fs-numeral', { 'fs-numeral-plain': r.rank !== null && r.rank > 3 }]}>{r.rank}</span></th>
+          {showBib && <td class="fs-bib">{r.bib && <span class="plate plate-sm"><span class="plate-figure">{r.bib}</span></span>}</td>}
+          <td class="fs-rider">
+            <a class="fs-name" href={riderPath(lang, r.rider.slug)}>{r.rider.familyName && r.rider.givenName
+              ? (
+                <>
+                  <span class="fs-name-full"><span class="fs-family">{r.rider.familyName}</span> {r.rider.givenName}</span>
+                  <span class="fs-name-short" aria-hidden="true"><span class="fs-family">{r.rider.familyName}</span> {initials(r.rider.givenName)}</span>
+                </>
+              )
+              : r.rider.name}</a>
+            {r.rider.nationCode && (
+              <span class="fs-nation"><span aria-hidden="true">{r.rider.nationCode}</span><span class="sr-only">, {nationName(r.rider.nationIso2, lang) ?? r.rider.nationCode}</span></span>
+            )}
+            {r.team && <span class="fs-team">{r.team}</span>}
+          </td>
+          <td class="fs-gap">
+            {gap.long && gap.text ? <abbr title={gap.long}>{gap.text}</abbr> : gap.text}
+            {gap.long && !gap.text && <span class="fs-gap-none">{gap.long}</span>}
+            {gap.winner && <span class="sr-only">{c.winnerGap}</span>}
+          </td>
+          {showDelta && <td class="fs-delta"><Delta value={r.delta} kind="index" lang={lang} /></td>}
+          {showAfter && <td class="fs-after">{r.indexAfter !== null && formatIndex(r.indexAfter, lang)}</td>}
+        </tr>
+      );
+    })}
+  </tbody>
+</table>

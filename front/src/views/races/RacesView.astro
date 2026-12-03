@@ -1,0 +1,180 @@
+---
+/**
+ * The races index (synthesis section 1, "/courses/ : la table des courses"): the H1 and one
+ * computed line (series and editions in the data), the in-page list of the groups, then one
+ * table per group, in the order a fan looks for a race: Grand Tours, WorldTour stage races,
+ * WorldTour one-day races, the other UCI classes, the championships (world, continental, national
+ * by country). A line: the series (link to its winners list), the year of its latest win (link
+ * to that edition) and that winner (link to his line on that edition's sheet, decisions-3 E1;
+ * his page is one tap further, from the sheet). A plate prints only when it tells
+ * something (decisions-2, D3): no class plate in a group defined by its class, and the year is a
+ * plate only when it is older than the latest year of the page ("2019" says the race stopped);
+ * the latest year is plain text in the text face with an ordinary underline (decisions-3, E6), so
+ * it does not read as a plate that failed to render. The group index is a ruled grid from 720 px and one band of
+ * links that scrolls sideways on a phone (like the calendar's months), so the first group's
+ * first race is on the first screen. No filter: the anchors are the way in, so no thin URL is
+ * created. The long groups (class 1,
+ * class 2, continental and national championships) print closed in a <details>, their ink band
+ * as the summary, the table inside (still in the HTML for crawlers); an anchor opens its group.
+ * Each group's band stays under the header while its table scrolls.
+ */
+import Base from '../../layouts/Base.astro';
+import Plate from '../../components/race/Plate.astro';
+import Icon from '../../components/Icon';
+import Provenance from '../../components/race/Provenance.astro';
+import { races as copy } from '../../content/races';
+import { formatIndex } from '../../i18n/format';
+import {
+  absolute, calendarPath, editionPath, PAGES, seriesPath,
+} from '../../app/nav';
+import { resultPath } from './sheet';
+import type { Lang } from '../../i18n/language';
+import type { RacesData } from './load';
+
+interface Props { lang: Lang; data: RacesData }
+const { lang, data } = Astro.props;
+const c = copy[lang];
+const { groups, version, latestYear } = data;
+const counts = { series: formatIndex(data.seriesCount, lang), editions: formatIndex(data.editionsCount, lang) };
+const path = PAGES.races[lang];
+const alternates = { fr: PAGES.races.fr, en: PAGES.races.en };
+const indexable = groups.length > 0;
+
+let position = 0;
+const jsonLd = [
+  {
+    '@type': 'ItemList',
+    name: c.h1,
+    url: absolute(path),
+    numberOfItems: data.seriesCount,
+    itemListElement: groups.flatMap((g) => g.lines.map((l) => {
+      position += 1;
+      return { '@type': 'ListItem', position, name: l.name, url: absolute(seriesPath(lang, l.slug)) };
+    })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: c.home, item: absolute(PAGES.home[lang]) },
+      { '@type': 'ListItem', position: 2, name: c.h1, item: absolute(path) },
+    ],
+  },
+];
+---
+<Base
+  lang={lang}
+  page="races"
+  title={c.title}
+  description={c.description(counts)}
+  path={path}
+  alternates={alternates}
+  noindex={!indexable}
+  jsonLd={indexable ? jsonLd : undefined}
+>
+  <main id="main" class="race-page races-page">
+    <nav class="breadcrumb" aria-label={c.breadcrumb}>
+      <ol>
+        <li><a href={PAGES.home[lang]}>{c.home}</a></li>
+        <li><span aria-current="page">{c.h1}</span></li>
+      </ol>
+    </nav>
+
+    <header class="races-head">
+      <h1 class="page-title">{c.h1}</h1>
+      <p class="races-computed">{c.computed(counts)}</p>
+      <p class="races-calendar"><a href={calendarPath(lang)}>{c.calendarLink}</a></p>
+    </header>
+
+    {groups.length > 0 && (
+      <nav class="races-groups" aria-label={c.groupsNav}>
+        <ul>
+          {groups.map((g) => (
+            <li>
+              <a href={`#${c.groups[g.key].anchor}`}>
+                <span class="races-groups-name">{c.groups[g.key].title}</span>
+                <span class="races-groups-count">{c.count(g.lines.length, g.countWord)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+
+    {groups.map((g) => {
+      const words = c.groups[g.key];
+      const titleId = `${words.anchor}-titre`;
+      const title = (
+        <h2 id={titleId} class="races-group-title">
+          <span>{words.title}</span>
+          <span class="races-group-count">{c.count(g.lines.length, g.countWord)}</span>
+        </h2>
+      );
+      const table = (
+        <table class="races-table">
+          <caption class="sr-only">{words.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="rt-name">{c.table.race}</th>
+              <th scope="col" class="rt-latest" colspan="2">{c.table.latest}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {g.lines.map((l) => (
+              <tr>
+                <th scope="row" class="rt-name">
+                  <a href={seriesPath(lang, l.slug)}>{l.name}</a>
+                  {g.classPlates && <Plate value={l.classCode} size="sm" class="rt-class" />}
+                </th>
+                <td class="rt-year">
+                  {l.year === latestYear ? (
+                    <a class="rt-year-text" href={editionPath(lang, l.slug, l.year)} data-vt-dir="next">
+                      <span class="sr-only">{c.editionLabel(l.year)}</span>
+                      <span aria-hidden="true">{l.year}</span>
+                    </a>
+                  ) : (
+                    <Plate value={l.year} size="sm" href={editionPath(lang, l.slug, l.year)} label={c.editionLabel(l.year)} dir="next" />
+                  )}
+                </td>
+                <td class="rt-winner">
+                  {l.winner
+                    ? <a href={resultPath(lang, l.slug, l.year, l.winner.stage, l.winner.slug)}>{l.winner.name}</a>
+                    : <span class="rt-none">{c.noWinner}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+      return g.folded ? (
+        <details class="races-group races-group-folded" id={words.anchor} aria-labelledby={titleId}>
+          <summary class="races-group-summary">
+            {title}
+            <Icon name="next" className="races-group-chevron" />
+          </summary>
+          {table}
+        </details>
+      ) : (
+        <section class="races-group" id={words.anchor} aria-labelledby={titleId}>
+          {title}
+          {table}
+        </section>
+      );
+    })}
+
+    <footer class="races-foot">
+      <Provenance lang={lang} fetched={version?.updatedAt ?? null} asOf={null} />
+    </footer>
+  </main>
+</Base>
+
+<script>
+  // A link to a closed group (the group index, a shared URL) opens it.
+  const openFromHash = (): void => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (target instanceof HTMLDetailsElement) target.open = true;
+  };
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
+</script>
