@@ -1,0 +1,81 @@
+---
+/**
+ * One race of the calendar, a ruled row of its month's Tyvek sheet (decisions-3, E4): the dates
+ * on a Tyvek plate (on the accent while the race runs), the name (linked to the edition once it
+ * has started), the class plate and the country, then the winner, or the state in words ("En
+ * course", "Annulée"). The winner's name opens his line on the result's sheet (E1); his label is
+ * the column head under the month band, so it is spoken here only. A WorldTour or ProSeries
+ * race prints its name in the band face (decisions-4, F2). A race to come leaves its
+ * winner cell empty: the season head's count and the "today" rule already say it is to come.
+ */
+import Plate from '../../components/race/Plate.astro';
+import { calendar } from '../../content/calendar';
+import { formatDay, formatDayShort, nationName, parseDay } from '../../i18n/format';
+import { riderPath } from '../../app/nav';
+import { classGroup, raceState } from './months';
+import { LOCALES, type Lang } from '../../i18n/language';
+import type { CalendarRace } from './load';
+
+/** `showMonth`: the strip stands outside any month band (the pair "En course / Prochaine course"). */
+interface Props { race: CalendarRace; lang: Lang; today: string; showMonth?: boolean }
+const {
+  race, lang, today, showMonth = false,
+} = Astro.props;
+const p = calendar[lang];
+const state = raceState(race, today);
+// A WorldTour or ProSeries race prints its name in the band face (decisions-4, F2), the same
+// groups as the class filter.
+const group = classGroup(race.classCode);
+const major = group === 'uwt' || group === 'pro';
+const oneDay = race.startDate === race.endDate;
+const sameMonth = race.startDate.slice(0, 7) === race.endDate.slice(0, 7);
+const startDay = Number(race.startDate.slice(8, 10));
+const endDay = Number(race.endDate.slice(8, 10));
+const sameYear = race.startDate.slice(0, 4) === race.endDate.slice(0, 4);
+const dayWord = (n: number) => (lang === 'fr' && n === 1 ? '1er' : String(n));
+let from = formatDay(race.startDate, lang);
+if (sameMonth) from = dayWord(startDay);
+else if (sameYear) from = formatDayShort(race.startDate, lang);
+const spoken = oneDay ? p.dateOne(formatDay(race.startDate, lang)) : p.dateRange(from, formatDay(race.endDate, lang));
+const country = nationName(race.countryIso2, lang);
+// The start's short month ("déc."), printed in the date column when no month band names it: under
+// the range when the race starts and ends in one month, under the start day when it crosses into
+// the next (the end already carries its own month). The spoken date above names both.
+const month = showMonth
+  ? new Intl.DateTimeFormat(LOCALES[lang], { month: 'short', timeZone: 'UTC' }).format(parseDay(race.startDate))
+  : null;
+const monthAfterStart = month && !oneDay && !sameMonth;
+---
+<li class="cal-race" data-state={state} data-major={major ? '' : undefined}>
+  <p class="cal-date">
+    <span class="sr-only">{spoken}</span>
+    <time class="cal-date-start" datetime={race.startDate} aria-hidden="true">{startDay}</time>
+    {monthAfterStart && <span class="cal-date-month" aria-hidden="true">{month}</span>}
+    {!oneDay && (
+      <time class="cal-date-end" datetime={race.endDate} aria-hidden="true">{p.dateTo(sameMonth ? dayWord(endDay) : formatDayShort(race.endDate, lang))}</time>
+    )}
+    {month && !monthAfterStart && <span class="cal-date-month" aria-hidden="true">{month}</span>}
+  </p>
+  <p class="cal-name">
+    {race.href ? <a href={race.href}>{race.name}</a> : <span>{race.name}</span>}
+  </p>
+  <p class="cal-facts">
+    {race.classCode && (
+      <span class="cal-class"><span class="sr-only">{p.classWord} </span><Plate value={race.classCode} size="sm" /></span>
+    )}
+    {race.countryCode && (
+      country
+        ? <span class="cal-nation"><abbr title={country} aria-hidden="true">{race.countryCode}</abbr><span class="sr-only">{country}</span></span>
+        : <span class="cal-nation">{race.countryCode}</span>
+    )}
+  </p>
+  {state === 'upcoming' ? <span class="cal-winner cal-winner-empty" aria-hidden="true"></span> : (
+    <p class="cal-winner">
+      {state === 'cancelled' && <span class="cal-word">{p.cancelled}</span>}
+      {state === 'running' && <span class="cal-word">{p.running}</span>}
+      {state === 'past' && (race.winner
+        ? <><span class="cal-winner-label">{p.winner}</span> <a href={race.winnerSheet ?? riderPath(lang, race.winner.slug)}>{race.winner.name}</a></>
+        : <span class="cal-none">{p.noResult}</span>)}
+    </p>
+  )}
+</li>

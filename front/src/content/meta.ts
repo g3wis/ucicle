@@ -15,7 +15,6 @@ export type MetaContent = {
    */
   ogIndexImage: { path: string, alt: string },
   game: HeadCopy,
-  about: HeadCopy,
   notFound: HeadCopy,
   /** The 500 page (the server or the database failed). */
   serverError: HeadCopy,
@@ -35,10 +34,6 @@ export const meta: Record<Lang, MetaContent> = {
       title: 'Ucicle : devine le coureur cycliste mystère du jour en 5 essais',
       description: 'Devine le coureur pro du jour en 5 essais : meilleur résultat, âge, taille, poids, pays et équipe. Nouveau coureur chaque matin.',
       ogTitle: 'Ucicle, le coureur mystère du jour',
-    },
-    about: {
-      title: 'À propos d’Ucicle : données et règles',
-      description: 'D’où viennent les données des coureurs, comment est choisi l’indice de départ, quand change le coureur mystère, et les règles en bref.',
     },
     notFound: {
       title: 'Page introuvable : Ucicle',
@@ -62,10 +57,6 @@ export const meta: Record<Lang, MetaContent> = {
       title: 'Ucicle: guess today’s mystery pro cyclist in 5 tries',
       description: 'Guess today’s pro cyclist in 5 tries from their best result, then age, height, weight, country and team. A new rider every morning.',
       ogTitle: 'Ucicle, today’s mystery rider',
-    },
-    about: {
-      title: 'About Ucicle: data and rules',
-      description: 'Where the rider data comes from, how the starting hint is chosen, when the mystery rider changes, and the rules in short.',
     },
     notFound: {
       title: 'Page not found: Ucicle',

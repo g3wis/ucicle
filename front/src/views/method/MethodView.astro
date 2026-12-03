@@ -4,13 +4,15 @@
  * (direction contract "La liste des engagés"). On the tarmac: the text, kept to about 65
  * characters a line, and the tables, ruled like the rider page's season table, their figures in
  * the bib's numerals (decision D7). On Tyvek: the formula sheet and one real race with its first
- * three finishers, whose change is recomputed in front of the reader. Every race counted is
+ * three finishers, whose change is recomputed in front of the reader. A UCI class is a race
+ * figure: it prints on a small Tyvek plate (.bunshin/direction.md, "The plate"). Every race counted is
  * listed, season by season, in native <details>: a closed season is a ruled line, the open one
  * the sheet (D8). The page index is one column, then a sticky rail from 1200 px (D5). No number
  * is written in copy: the loader reads them, the view formats them.
  */
 import Base from '../../layouts/Base.astro';
 import Delta from '../../components/index/Delta.astro';
+import Plate from '../../components/race/Plate.astro';
 import { method as copy } from '../../content/method';
 import {
   formatDay, formatDecimal, formatDelta, formatIndex, formatOrdinal,
@@ -279,7 +281,7 @@ const toc = [
               <article class="method-sheet" aria-labelledby="example-race">
                 <p class="method-sheet-band" id="example-race">
                   <span>{example.competition}, {formatDay(example.date, lang)}</span>
-                  <span class="method-sheet-class">{example.classCode}</span>
+                  <span class="method-sheet-class"><Plate value={example.classCode} size="sm" /></span>
                 </p>
                 <div class="method-sheet-body">
                   <div class="method-text method-sheet-text">
@@ -399,7 +401,7 @@ const toc = [
                   <tbody>
                     {params.classWeights.map((w) => (
                       <tr>
-                        <th scope="row" class="method-code">{w.code}</th>
+                        <th scope="row" class="method-code"><Plate value={w.code} size="sm" /></th>
                         <td>{c.classes.names[w.code] ?? ''}</td>
                         <td class="num method-value">{weight(w.weight)}{kLowerWeight(w.code) !== null && ` × ${kLower}`}</td>
                       </tr>
@@ -460,7 +462,7 @@ const toc = [
                   <tbody>
                     {data.classes.map((cls) => (
                       <tr>
-                        <th scope="row" class="method-code">{cls}</th>
+                        <th scope="row" class="method-code"><Plate value={cls} size="sm" /></th>
                         {seasonCols.map((s) => {
                           const n = s.byClass[cls]?.classifications ?? 0;
                           return <td class:list={['num', { 'method-zero': n === 0 }]}>{int(n)}</td>;

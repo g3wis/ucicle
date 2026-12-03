@@ -17,6 +17,10 @@
 @use 'components/panel';
 @use 'components/page';
 @use 'components/strip';
+@use 'components/plate';
+@use 'components/sheet';
+@use 'components/season-picker';
+@use 'components/transitions';
 @use 'pages/game';
 @use 'pages/about';
 @use 'pages/home';
@@ -24,5 +28,8 @@
 @use 'pages/rider';
 @use 'pages/method';
 @use 'pages/search';
+@use 'pages/races';
+@use 'pages/series';
+@use 'pages/calendar';
 @use 'panels/help';
 @use 'panels/stats';

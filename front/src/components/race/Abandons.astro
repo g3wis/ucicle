@@ -1,0 +1,41 @@
+---
+/**
+ * The riders who did not finish, under the sheet: grouped by the UCI's status (Abandon, Non
+ * partant, Hors délais...), each name linked to his page and anchored like a sheet row.
+ */
+import { racesCommon } from '../../content/races-common';
+import { riderPath } from '../../app/nav';
+import type { Lang } from '../../i18n/language';
+import type { SheetRow } from '../../server/races';
+
+interface Props { rows: SheetRow[]; lang: Lang }
+const { rows, lang } = Astro.props;
+const c = racesCommon[lang].sheet;
+const groups = new Map<string, SheetRow[]>();
+for (const r of rows) {
+  const label = c.status[r.status] ?? r.status;
+  groups.set(label, [...(groups.get(label) ?? []), r]);
+}
+---
+{rows.length > 0 && (
+  <section class="abandons" aria-labelledby="abandons-title">
+    <h2 id="abandons-title" class="section-title">{c.outTitle}</h2>
+    <dl class="abandons-list">
+      {[...groups].map(([label, list]) => (
+        <div class="abandons-group">
+          <dt>{label} <span class="abandons-count">({list.length})</span></dt>
+          <dd>
+            <ul>
+              {list.map((r) => (
+                <li id={r.rider.slug}>
+                  {r.bib && <span class="plate plate-sm plate-communique"><span class="plate-figure">{r.bib}</span></span>}
+                  <a href={riderPath(lang, r.rider.slug)}>{r.rider.name}</a>
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+)}

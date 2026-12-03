@@ -1,15 +1,18 @@
 ---
 /**
- * The wordmark leads home; the navigation row (Jeu, Classement) is visible at every width now
- * that two sections exist. On the game page only, Aide and Stats open the game's panels through
- * the URL hash (#help, #stats), which the game island listens to. From 1024 px, À propos and the
- * language ("EN" / "FR", quieter, behind a thin rule) join the row in the same band type; below,
- * the footer carries them.
+ * The navigation bar (.bunshin/direction.md, "Navigation and logo"): the bib-plate logo and the
+ * wordmark lead home; the sections Courses, Calendrier, Classement, Jeu, in that order; a search
+ * field; the language at the right. One 64 px row from 1024 px. Below, the logo, a search link and
+ * a "Menu" button that opens a sheet from the top (a modal <dialog>: focus trap and Escape are
+ * native; the back button closes it through a history entry). Without JavaScript the Menu button
+ * stays hidden and the footer lists the sections. On the game page only, Aide and Stats open the game's panels through the URL hash
+ * (#help, #stats), which the game island listens to.
  */
 import Icon from '../Icon';
+import Logo from '../brand/Logo.astro';
 import { common } from '../../content/common';
 import {
-  otherLang, PAGES, showNavRow, visibleSections, type Alternates,
+  otherLang, PAGES, visibleSections, type Alternates,
 } from '../../app/nav';
 import type { Lang, PageKey } from '../../i18n/language';
 
@@ -19,33 +22,39 @@ const c = common[lang];
 const other = otherLang(lang);
 const otherPath = alternates ? alternates[other] : PAGES.home[other];
 const sectionOf: Partial<Record<PageKey, string>> = {
-  game: 'game', ranking: 'ranking', rider: 'ranking', method: 'ranking', search: 'ranking',
+  game: 'game',
+  ranking: 'ranking', rider: 'ranking', method: 'ranking',
+  races: 'races', series: 'races', edition: 'races', stage: 'races',
+  calendar: 'calendar',
 };
 const current = sectionOf[page];
+const sections = visibleSections().map((s) => ({
+  key: s.key,
+  href: s.path[lang],
+  label: c.nav[s.key],
+  current: s.key === current ? (Astro.url.pathname === s.path[lang] ? 'page' as const : 'true' as const) : undefined,
+}));
 const tools = page === 'game'
   ? [{ key: 'help', label: c.header.help, icon: 'help' as const }, { key: 'stats', label: c.header.stats, icon: 'stats' as const }]
   : [];
+const searchPath = PAGES.search[lang];
+const query = page === 'search' ? (Astro.url.searchParams.get('q') ?? '').slice(0, 80) : '';
 ---
 <header class="site-header">
-  <div class:list={['site-header-inner', { 'site-header-inner-tools': tools.length > 0 }]}>
-    <a class="wordmark" href={PAGES.home[lang]} aria-label={c.header.home} aria-current={page === 'home' ? 'page' : undefined}>{c.siteName}</a>
-    {showNavRow() && (
-      <nav class="site-nav" aria-label={c.header.nav}>
-        <ul>
-          {visibleSections().map((s) => (
-            <li>
-              <a
-                href={s.path[lang]}
-                aria-current={s.key === current ? (Astro.url.pathname === s.path[lang] ? 'page' : 'true') : undefined}
-              >{c.nav[s.key]}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    )}
-    <ul class="site-links">
-      <li><a href={PAGES.about[lang]} aria-current={page === 'about' ? 'page' : undefined}>{c.footer.about}</a></li>
-    </ul>
+  <div class="site-header-inner">
+    <a class="brand" href={PAGES.home[lang]} aria-label={c.header.home} aria-current={page === 'home' ? 'page' : undefined}>
+      <Logo class="brand-mark" />
+      <span class="brand-word" aria-hidden="true">{c.siteName}</span>
+    </a>
+
+    <nav class="site-nav" aria-label={c.header.nav}>
+      <ul>
+        {sections.map((s) => (
+          <li><a href={s.href} aria-current={s.current}>{s.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
     {tools.length > 0 && (
       <div class="site-tools">
         {tools.map((t) => (
@@ -56,6 +65,101 @@ const tools = page === 'game'
         ))}
       </div>
     )}
+
+    <form class="site-search" role="search" action={searchPath} method="get">
+      <label class="sr-only" for="site-search-q">{c.header.searchLabel}</label>
+      <Icon name="search" />
+      <input id="site-search-q" name="q" type="search" value={query} placeholder={c.header.searchPlaceholder} autocomplete="off" spellcheck="false" maxlength="80" />
+    </form>
+
+    <a class="icon-button site-search-link" href={searchPath} aria-label={c.header.search} aria-current={page === 'search' ? 'page' : undefined}>
+      <Icon name="search" />
+    </a>
+
     <a class="site-language" href={otherPath} hreflang={other} lang={other} aria-label={c.header.language.name}>{c.header.language.code}</a>
+
+    <button class="menu-button" type="button" hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="site-menu" data-menu-open>
+      <span class="menu-icon" aria-hidden="true"><span></span></span>
+      {c.header.menu}
+    </button>
   </div>
+
+  <dialog class="menu-sheet" id="site-menu" aria-label={c.header.menuTitle}>
+    <div class="menu-sheet-inner">
+      <div class="menu-sheet-head">
+        <a class="brand" href={PAGES.home[lang]} aria-label={c.header.home}>
+          <Logo class="brand-mark" />
+          <span class="brand-word" aria-hidden="true">{c.siteName}</span>
+        </a>
+        <button class="menu-close" type="button" data-menu-close autofocus>
+          <Icon name="close" />
+          <span class="sr-only">{c.header.closeMenu}</span>
+        </button>
+      </div>
+      <form class="site-search site-search-sheet" role="search" action={searchPath} method="get">
+        <label class="sr-only" for="site-menu-q">{c.header.searchLabel}</label>
+        <Icon name="search" />
+        <input id="site-menu-q" name="q" type="search" value={query} placeholder={c.header.searchPlaceholder} autocomplete="off" spellcheck="false" maxlength="80" />
+      </form>
+      <nav aria-label={c.header.nav}>
+        <ul class="menu-sections">
+          {sections.map((s) => (
+            <li><a href={s.href} aria-current={s.current}>{s.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <ul class="menu-links">
+        {tools.map((t) => (
+          <li><a href={`#${t.key}`} data-panel-link={t.key} data-menu-dismiss>{t.label}</a></li>
+        ))}
+        <li><a href={PAGES.about[lang]} aria-current={page === 'about' ? 'page' : undefined}>{c.footer.about}</a></li>
+        <li><a href={otherPath} hreflang={other} lang={other}>{c.footer.otherLanguage}</a></li>
+      </ul>
+    </div>
+  </dialog>
 </header>
+
+<script>
+  // The menu sheet below 1024 px. Opening pushes one history entry so the phone's back button
+  // closes the sheet instead of leaving the page; closing by any other way pops that entry.
+  const menu = document.querySelector<HTMLDialogElement>('#site-menu');
+  const opener = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  if (menu && opener) {
+    opener.hidden = false;
+    const KEY = 'ucicleMenu';
+    // A hash to visit once the sheet's history entry is gone (Aide, Stats): set too early, the
+    // back() of the closing sheet would undo it.
+    let pendingHash = '';
+    const close = () => { if (menu.open) menu.close(); };
+    const flushHash = () => {
+      if (!pendingHash) return;
+      const hash = pendingHash;
+      pendingHash = '';
+      location.hash = hash;
+    };
+    opener.addEventListener('click', () => {
+      if (menu.open) return;
+      menu.showModal();
+      opener.setAttribute('aria-expanded', 'true');
+      history.pushState({ [KEY]: true }, '');
+    });
+    menu.addEventListener('close', () => {
+      opener.setAttribute('aria-expanded', 'false');
+      if (history.state?.[KEY]) history.back();
+      else flushHash();
+    });
+    window.addEventListener('popstate', () => { close(); flushHash(); });
+    window.addEventListener('pageshow', close);
+    menu.querySelector('[data-menu-close]')?.addEventListener('click', close);
+    // A click on the backdrop (the dialog element itself, outside its inner sheet) closes it.
+    menu.addEventListener('click', (event) => { if (event.target === menu) close(); });
+    // Aide and Stats open a panel on this same page: the sheet gets out of the way first.
+    menu.querySelectorAll<HTMLAnchorElement>('[data-menu-dismiss]').forEach((a) => a.addEventListener('click', (event) => {
+      event.preventDefault();
+      pendingHash = a.hash;
+      close();
+    }));
+    // From 1024 px the sheet has no reason to stay open.
+    matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) close(); });
+  }
+</script>

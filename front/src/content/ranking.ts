@@ -24,11 +24,23 @@ export type RankingContent = {
     /** The ItemList's name in the structured data. */
     listName: (from: string, to: string) => string,
   },
-  /** The computed line under the H1: "618 coureurs classés au 8 nov. 2026." */
-  count: (n: number, formatted: string, date: string) => string,
+  /**
+   * The lede under the H1 (decision D4): what the list is and the date of its computation, in
+   * the ranking's own words (the home keeps the method's sentence).
+   */
+  lede: (date: string) => string,
+  /** The computed line: "4 020 coureurs classés." (the date is in the lede above it). */
+  count: (n: number, formatted: string) => string,
+  /**
+   * The phone's one line under the H1 (decision F4 of refine round 4), the lede standing down
+   * below 1024 px: the count and the date, "4 020 coureurs classés au 8 nov. 2026."
+   */
+  countAsOf: (n: number, formatted: string, date: string) => string,
   /** The reference of the move column, around the arrows printed on the strips. */
   moves: { before: string, glyphs: string, after: (date: string) => string },
   methodLink: string,
+  /** The method link at the end of the phone's one line: "La méthode". */
+  methodLinkShort: string,
   /** The heading of the start list: "Rangs 51 à 100". */
   listTitle: (from: string, to: string) => string,
   /** No rider is classified yet (the first computation published nobody). */
@@ -72,11 +84,16 @@ const fr: RankingContent = {
     },
     listName: (from, to) => `Classement de l’index Ucicle, rangs ${from} à ${to}`,
   },
-  count: (n, formatted, date) => (n > 1
+  lede: (date) => `Les hommes élite sur route, rangés par leur index Ucicle au ${date}, du plus haut au plus bas.`,
+  count: (n, formatted) => (n > 1
+    ? `${formatted} coureurs classés.`
+    : `${formatted} coureur classé.`),
+  countAsOf: (n, formatted, date) => (n > 1
     ? `${formatted} coureurs classés au ${date}.`
     : `${formatted} coureur classé au ${date}.`),
   moves: { before: 'Évolution du rang', glyphs: '(▲\u00a0▼\u00a0=)', after: (date) => `depuis le ${date}.` },
   methodLink: 'Comment l’index est calculé',
+  methodLinkShort: 'La méthode',
   listTitle: (from, to) => `Rangs ${from} à ${to}`,
   empty: 'Aucun coureur n’est encore classé\u00a0: le premier calcul n’a classé personne.',
   pagination: {
@@ -121,11 +138,16 @@ const en: RankingContent = {
     },
     listName: (from, to) => `Ucicle index ranking, ranks ${from} to ${to}`,
   },
-  count: (n, formatted, date) => (n === 1
+  lede: (date) => `Elite men’s road riders, ranked by their Ucicle index on ${date}, highest first.`,
+  count: (n, formatted) => (n === 1
+    ? `${formatted} rider ranked.`
+    : `${formatted} riders ranked.`),
+  countAsOf: (n, formatted, date) => (n === 1
     ? `${formatted} rider ranked on ${date}.`
     : `${formatted} riders ranked on ${date}.`),
   moves: { before: 'Rank change', glyphs: '(▲\u00a0▼\u00a0=)', after: (date) => `since ${date}.` },
   methodLink: 'How the index is calculated',
+  methodLinkShort: 'The method',
   listTitle: (from, to) => `Ranks ${from} to ${to}`,
   empty: 'No rider is ranked yet: the first computation ranked nobody.',
   pagination: {

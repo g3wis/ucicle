@@ -1,10 +1,12 @@
 ---
 /**
- * Below 1024 px: the data credit on its own line, then À propos and the language together. From
- * 1024 px the header carries both links, so the footer keeps only the credit: each link once.
+ * The site's foot: the four sections again (the only navigation without JavaScript below 1024 px,
+ * where the header's links live in the menu sheet), then the data credit, À propos and the language.
  */
 import { common } from '../../content/common';
-import { otherLang, PAGES, type Alternates } from '../../app/nav';
+import {
+  otherLang, PAGES, visibleSections, type Alternates,
+} from '../../app/nav';
 import type { Lang, PageKey } from '../../i18n/language';
 
 interface Props { lang: Lang; page: PageKey; alternates: Alternates | null }
@@ -13,9 +15,18 @@ const c = common[lang];
 const other = otherLang(lang);
 ---
 <footer class="site-footer">
-  <ul class="site-footer-inner">
-    <li class="footer-credit">{c.footer.data}</li>
-    <li class="footer-link"><a href={PAGES.about[lang]} aria-current={page === 'about' ? 'page' : undefined}>{c.footer.about}</a></li>
-    <li class="footer-link"><a href={alternates ? alternates[other] : PAGES.home[other]} hreflang={other} lang={other}>{c.footer.otherLanguage}</a></li>
-  </ul>
+  <div class="site-footer-inner">
+    <nav class="footer-sections" aria-label={c.footer.sections}>
+      <ul>
+        {visibleSections().map((s) => (
+          <li><a href={s.path[lang]} aria-current={Astro.url.pathname === s.path[lang] ? 'page' : undefined}>{c.nav[s.key]}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <ul class="footer-meta">
+      <li class="footer-credit">{c.footer.data}</li>
+      <li><a href={PAGES.about[lang]} aria-current={page === 'about' ? 'page' : undefined}>{c.footer.about}</a></li>
+      <li><a href={alternates ? alternates[other] : PAGES.home[other]} hreflang={other} lang={other}>{c.footer.otherLanguage}</a></li>
+    </ul>
+  </div>
 </footer>

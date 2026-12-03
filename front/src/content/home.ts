@@ -17,8 +17,12 @@ export type HomeContent = {
     count: string | null, since: number | null, date: string | null, leader: string | null,
   }) => string,
   h1: string,
-  /** The one computed line under the H1. `updated`: the "Mis à jour le" sentence, already written. */
-  line: (p: { count: string, since: number | null, updated: string | null }) => string,
+  /**
+   * The one computed line under the H1. `collected`: the day of the last DataRide collection
+   * (job_run); `asOf`: the index's own day, the same as the top 10's head. Each date says what it
+   * dates.
+   */
+  line: (p: { count: string, since: number | null, collected: string | null, asOf: string | null }) => string,
   /** No version computed yet: the honest line under the H1. */
   emptyLine: string,
   /** The database could not be read: the line under the H1, the game block still stands. */
@@ -32,6 +36,34 @@ export type HomeContent = {
     result: string,
     /** The bib band when today's date could not be read. */
     bandless: string,
+  },
+  /**
+   * "Cette semaine": the races of the current calendar week, Monday to Sunday (DataRide and
+   * uci.org's calendar), then the next race after Sunday; when no race ran yet this week, the
+   * latest finished races too. Dates and names come from the data.
+   */
+  week: {
+    title: string,
+    /** The week's Monday and Sunday, under the title: "Du 30 nov. au 6 déc.". */
+    window: (from: string, to: string) => string,
+    label: string,
+    status: Record<'finished' | 'running' | 'upcoming' | 'cancelled', string>,
+    /** The race's dates, spoken (the date plate is read as a figure): "du 2 au 6 déc. 2026". */
+    dates: (from: string, to: string | null) => string,
+    /** The winner's line: the race's own winner. */
+    winner: string,
+    /** Spoken after a winner's name: his link opens the finish sheet on his line. */
+    toSheet: string,
+    /** A finished race whose results the data does not hold yet. */
+    pending: string,
+    /** No race ran or runs this week (the off-season, or a Monday before the first race), said once. */
+    quiet: string,
+    upcomingTitle: (n: number) => string,
+    latestTitle: string,
+    latestLabel: string,
+    /** The calendar of the season; with `hidden`, the races a busy week left out. */
+    calendar: (season: number, hidden: number) => string,
+    races: string,
   },
   top: {
     title: (n: number) => string,
@@ -51,6 +83,8 @@ export type HomeContent = {
     /** The band over the plain lines of the other races (decision E5), and their list's name. */
     others: string,
     othersLabel: string,
+    /** Spoken after a rider's name: the link opens the race's sheet on his line. */
+    toSheet: string,
     kind: Record<HomeRaceKind, string>,
     stage: (n: number | null, label: string | null) => string,
     empty: string,
@@ -91,13 +125,17 @@ const fr: HomeContent = {
       ? `L’index Ucicle classe ${count} coureurs sur leurs courses UCI${scope}.`
       : `L’index Ucicle classe les coureurs cyclistes sur leurs courses UCI${scope}.`;
     const lead = leader && date ? ` ${leader}, 1er au ${date}.` : '';
-    return `${ranked}${lead} Top 10, derniers résultats et le coureur mystère du jour.`;
+    return `${ranked}${lead} Les courses de la semaine, le top 10, les derniers résultats et le coureur mystère du jour.`;
   },
   h1: 'L’index des coureurs cyclistes',
-  line: ({ count, since, updated }) => [
-    `${count} coureurs classés sur leurs courses UCI${since ? ` depuis ${since}` : ''}.`,
-    updated ? `${updated}.` : null,
-  ].filter(Boolean).join(' '),
+  line: ({
+    count, since, collected, asOf,
+  }) => {
+    const ranked = `${count} coureurs classés sur leurs courses UCI${since ? ` depuis ${since}` : ''}.`;
+    if (collected && asOf) return `${ranked} Résultats collectés le ${collected}, index au ${asOf}.`;
+    if (collected) return `${ranked} Résultats collectés le ${collected}.`;
+    return asOf ? `${ranked} Index au ${asOf}.` : ranked;
+  },
   emptyLine: 'Le premier calcul de l’index n’a pas encore eu lieu\u00A0: le classement apparaîtra ici.',
   unavailableLine: 'Le classement est indisponible pour le moment.',
   game: {
@@ -106,6 +144,26 @@ const fr: HomeContent = {
     play: 'Jouer',
     result: 'Voir mon résultat',
     bandless: 'Étape du jour',
+  },
+  week: {
+    title: 'Cette semaine',
+    window: (from, to) => `Du ${from} au ${to}`,
+    label: 'Les courses de la semaine',
+    status: {
+      finished: 'Terminée', running: 'En course', upcoming: 'À venir', cancelled: 'Annulée',
+    },
+    dates: (from, to) => (to ? `du ${from} au ${to}` : `le ${from}`),
+    winner: 'Vainqueur',
+    toSheet: ', sur la feuille d’arrivée',
+    pending: 'Résultats pas encore publiés',
+    quiet: 'Pas de course UCI en cours ni terminée cette semaine.',
+    upcomingTitle: (n) => (n > 1 ? 'Prochaines courses' : 'Prochaine course'),
+    latestTitle: 'Dernières courses terminées',
+    latestLabel: 'Les dernières courses terminées et leurs vainqueurs',
+    calendar: (season, hidden) => (hidden > 0
+      ? `${hidden} autre${hidden > 1 ? 's' : ''} course${hidden > 1 ? 's' : ''} cette semaine au calendrier ${season}`
+      : `Calendrier de la saison ${season}`),
+    races: 'Toutes les courses',
   },
   top: {
     title: (n) => `Top ${n} de l’index`,
@@ -122,6 +180,7 @@ const fr: HomeContent = {
     moverIsWinner: 'le vainqueur',
     others: 'Autres courses',
     othersLabel: 'Les derniers classements des autres courses comptées',
+    toSheet: ', sur la feuille d’arrivée',
     kind: {
       one_day: '',
       one_day_itt: 'contre-la-montre',
@@ -160,13 +219,17 @@ const en: HomeContent = {
       ? `The Ucicle index ranks ${count} riders on their UCI races${scope}.`
       : `The Ucicle index ranks pro cyclists on their UCI races${scope}.`;
     const lead = leader && date ? ` ${leader}, No. 1 on ${date}.` : '';
-    return `${ranked}${lead} Top 10, latest results and today’s mystery rider.`;
+    return `${ranked}${lead} This week’s races, the top 10, the latest results and today’s mystery rider.`;
   },
   h1: 'The pro cyclist rating index',
-  line: ({ count, since, updated }) => [
-    `${count} riders ranked on their UCI races${since ? ` since ${since}` : ''}.`,
-    updated ? `${updated}.` : null,
-  ].filter(Boolean).join(' '),
+  line: ({
+    count, since, collected, asOf,
+  }) => {
+    const ranked = `${count} riders ranked on their UCI races${since ? ` since ${since}` : ''}.`;
+    if (collected && asOf) return `${ranked} Results collected on ${collected}, index as of ${asOf}.`;
+    if (collected) return `${ranked} Results collected on ${collected}.`;
+    return asOf ? `${ranked} Index as of ${asOf}.` : ranked;
+  },
   emptyLine: 'The index has not been computed yet: the ranking will appear here.',
   unavailableLine: 'The ranking is unavailable right now.',
   game: {
@@ -175,6 +238,26 @@ const en: HomeContent = {
     play: 'Play',
     result: 'See my result',
     bandless: 'Today’s stage',
+  },
+  week: {
+    title: 'This week',
+    window: (from, to) => `${from} to ${to}`,
+    label: 'This week’s races',
+    status: {
+      finished: 'Finished', running: 'Racing', upcoming: 'Upcoming', cancelled: 'Cancelled',
+    },
+    dates: (from, to) => (to ? `from ${from} to ${to}` : `on ${from}`),
+    winner: 'Winner',
+    toSheet: ', on the finish sheet',
+    pending: 'Results not published yet',
+    quiet: 'No UCI race is on or has finished this week.',
+    upcomingTitle: (n) => (n > 1 ? 'Next races' : 'Next race'),
+    latestTitle: 'Latest races',
+    latestLabel: 'The latest finished races and their winners',
+    calendar: (season, hidden) => (hidden > 0
+      ? `${hidden} more race${hidden > 1 ? 's' : ''} this week in the ${season} calendar`
+      : `${season} season calendar`),
+    races: 'All races',
   },
   top: {
     title: (n) => `Index top ${n}`,
@@ -191,6 +274,7 @@ const en: HomeContent = {
     moverIsWinner: 'the winner',
     others: 'Other races',
     othersLabel: 'The latest classifications of the other counted races',
+    toSheet: ', on the finish sheet',
     kind: {
       one_day: '',
       one_day_itt: 'time trial',

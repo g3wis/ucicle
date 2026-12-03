@@ -1,11 +1,15 @@
 // The home (src/views/home): the H1 and its computed line, today's stage as a compact mystery bib
-// on the road (the game's own bib classes, components/_bib.scss and _mystery.scss), the top 10
-// start list (components/_strip.scss), the latest results printed as Tyvek lines (rules only
-// between the values of a line), the method in a sentence, the rider search (pages/_search.scss).
-// Mobile first: at 390 x 664 the H1, the line, the game block and the start of the top 10 share
-// the first screen. From 1024 px the game block and the top 10 stand side by side, the game's own
-// grid, and the game block shows the mechanic (D3): the same compact bib, then the five try slots
-// of /jeu/ (pages/_game.scss, read-only), "Jouer" inside the first.
+// on the road (the game's own bib classes, components/_bib.scss and _mystery.scss), "Cette
+// semaine" (the races of the calendar week as the calendar's Tyvek strips, with the date
+// and class plates of components/_plate.scss), the top 10 start list (components/_strip.scss), the
+// latest results printed as Tyvek lines (rules only between the values of a line), the method in a
+// sentence, the rider search (pages/_search.scss). Palette "Route de jour": every Tyvek object on
+// the light road carries its 1 px edge and the hard shadow; a plate laid on Tyvek turns to the
+// shade without shadow. Mobile first: at 390 px the H1, the line and the game block open the page,
+// "Cette semaine" follows the game block, the method and the search follow the top 10. From 1024 px
+// the game block, "Cette semaine" and the method hold the left column (the game's own grid); the
+// game block stays the compact bib, its title and "Jouer" (round 2, D4), so a race of the week is
+// on a laptop's first screen; the top 10 holds the right column.
 
 .home-page {
   gap: var(--sp-5);
@@ -148,56 +152,288 @@
   }
 }
 
-// The try slots of /jeu/ (D3): printed from 1024 px only.
-.home-board {
-  display: none;
-}
-
 @media (min-width: 1024px) {
   .home-page {
     gap: var(--sp-6);
   }
 
-  // The game's own grid (DESIGN.md): the mystery bib on the left (400 px), the list on the right.
+  // The game's own grid (DESIGN.md): the mystery bib on the left (400 px), the week and the method
+  // under it, the list on the right across every row. The last row takes what the list's height
+  // leaves, so the left column's blocks sit one under the other and the next section starts under
+  // the taller column; with the method in the left column both columns end within a block (r3-4).
   .home-lead {
     grid-template-columns: 400px minmax(0, 1fr);
-    gap: var(--sp-7);
+    grid-template-rows: auto auto 1fr;
+    gap: var(--sp-6) var(--sp-7);
+  }
+
+  .home-game {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .home-week {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .home-end {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .home-top {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  // Without a week (no calendar), the method moves up under the game.
+  .home-lead:not(:has(.home-week)) {
+    grid-template-rows: auto 1fr;
+
+    .home-end {
+      grid-row: 2;
+    }
+
+    .home-top {
+      grid-row: 1 / span 2;
+    }
+  }
+
+  // Without a top 10 (no index yet), the week takes the right column beside the game.
+  .home-lead:not(:has(.home-top)) .home-week {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .home-lead-solo {
     grid-template-columns: 400px;
   }
+}
 
-  // The compact bib and its title as below 1024 px, then the board of /jeu/ before the first try
-  // across the column: slot 1 outlined with "Essai 1 sur 5" and "Jouer", slots 2 to 4 dashed,
-  // slot 5 with its red numeral column. "Jouer" leaves the title's side for the first slot.
-  .home-game {
-    row-gap: var(--sp-5);
+// ---- Cette semaine: the races of the calendar week, then the next one ----------------------------
+// One Tyvek strip per race, as the calendar prints it: the date plate (on the accent while the race
+// is on), the name (the whole strip is its link), status and country on a ruled line, the class
+// plate, the winner whose name opens the finish sheet on his line.
+
+.home-week {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.home-week-quiet {
+  max-width: 62ch;
+  color: var(--on-tarmac);
+  text-wrap: pretty;
+}
+
+.week-group {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.week-group + .week-group {
+  margin-top: var(--sp-2);
+}
+
+.week-group-title {
+  color: var(--on-tarmac-2);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.week-list {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.week-race {
+  --focus: var(--focus-on-tyvek);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--object-edge);
+  border-radius: var(--r-strip);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+  font-variant-numeric: tabular-nums;
+}
+
+// The date plate, laid on the strip: the shade without shadow, or the accent while the race is on.
+.week-date {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+
+  &:not(.plate-current) {
+    border-color: transparent;
+    background: var(--tyvek-shade);
+    box-shadow: none;
   }
 
-  .home-game-text .home-play {
-    display: none;
+  &.plate-current {
+    box-shadow: none;
   }
 
-  .home-board {
-    display: grid;
-    grid-column: 1 / -1;
-  }
-
-  // The field of the game's first slot becomes the call to action: the Tyvek button at the
-  // field's full width and height (48 px).
-  .home-slot-play {
-    display: flex;
-    width: 100%;
-    margin-top: 0;
+  .plate-figure {
+    font-size: var(--fs-plate-md);
+    white-space: nowrap;
   }
 }
 
-// Held in view beside the list when the window is tall enough to show the whole block.
-@media (min-width: 1024px) and (min-height: 640px) {
-  .home-game {
-    position: sticky;
-    top: calc(var(--header-h) + var(--sp-5));
+.week-class {
+  margin-top: 2px;
+  border-color: transparent;
+  background: var(--tyvek-shade);
+  box-shadow: none;
+}
+
+.week-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.week-name {
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+
+  a {
+    color: var(--ink);
+    text-decoration: none;
+
+    // The whole strip answers the click and the tap.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+}
+
+// Keyboard focus on the race link rings the whole strip.
+.week-race:has(.week-name a:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+// Status and country: values on a ruled line, never dots.
+.week-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--ink-2);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  > span + span {
+    margin-left: var(--sp-2);
+    padding-left: var(--sp-2);
+    border-left: 1px solid var(--ink-line);
+  }
+}
+
+.week-race[data-status='running'] .week-status {
+  color: var(--ink);
+}
+
+// The winner's line: its label, then the name that opens the sheet. It stands above the strip's
+// stretched race link.
+.week-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  min-height: 44px;
+}
+
+.week-result-label {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.week-rider {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-line);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.week-result-none {
+  min-height: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.home-week-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-5);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .week-race-link:hover {
+    box-shadow: var(--shadow-hard-raised);
+
+    .week-name a {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .week-rider:hover {
+    text-decoration-color: currentcolor;
+    text-decoration-thickness: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .week-race-link:hover {
+      transform: translateY(-1px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .week-race-link {
+    transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+}
+
+@media (max-width: 359px) {
+  .week-race {
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: var(--sp-2);
+    padding-inline: var(--sp-2);
   }
 }
 
@@ -247,12 +483,12 @@
   color: var(--on-tarmac);
   font-variant-numeric: tabular-nums;
 
-  .home-result-date,
-  .home-result-class {
+  .home-result-date {
     color: var(--on-tarmac-2);
   }
 
-  .home-result-rider {
+  .home-result-rider,
+  a.home-other-name {
     color: var(--on-tarmac);
     text-decoration-color: var(--tarmac-line);
   }
@@ -260,8 +496,6 @@
 
 .home-other-race {
   grid-area: race;
-  display: grid;
-  gap: 2px;
   min-width: 0;
   padding-top: 2px;
 }
@@ -292,9 +526,11 @@
     'values values';
   gap: var(--sp-2) var(--sp-3);
   padding: var(--sp-3) var(--sp-4);
+  border: var(--object-edge);
   border-radius: var(--r-strip);
   background: var(--tyvek);
   color: var(--ink);
+  box-shadow: var(--shadow-hard);
   font-variant-numeric: tabular-nums;
 }
 
@@ -308,8 +544,6 @@
 
 .home-result-race {
   grid-area: race;
-  display: grid;
-  gap: 2px;
   min-width: 0;
 }
 
@@ -319,13 +553,32 @@
   overflow-wrap: anywhere;
 }
 
+// The race's name opens its finish sheet: ink, ruled under like every link of a printed line.
+a.home-result-name,
+a.home-other-name {
+  margin-block: -4px;
+  padding-block: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a.home-result-name {
+  color: var(--ink);
+  text-decoration-color: var(--ink-line);
+}
+
+// The class is a small plate (.bunshin/direction.md, "The plate") set inline after the race's name
+// (round 2, D3): it follows the name's last word, and moves to the next line whole when the line
+// is full. Laid on Tyvek, it turns to the shade without shadow.
 .home-result-class {
-  color: var(--ink-2);
-  font-family: var(--font-bib);
-  font-stretch: var(--stretch-band);
-  font-weight: 800;
-  font-size: var(--fs-2xs);
-  letter-spacing: 0.05em;
+  margin-left: var(--sp-2);
+  vertical-align: 1px;
+}
+
+.home-result .home-result-class {
+  border-color: transparent;
+  background: var(--tyvek-shade);
+  box-shadow: none;
 }
 
 // The printed line's values: the winner and the biggest change, a rule between them only.
@@ -401,7 +654,9 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .home-result-rider:hover {
+  .home-result-rider:hover,
+  a.home-result-name:hover,
+  a.home-other-name:hover {
     text-decoration-color: currentcolor;
     text-decoration-thickness: 2px;
   }
@@ -475,11 +730,15 @@
 }
 
 // ---- The method and the search ----------------------------------------------------------------
+// They follow the top 10 they explain and extend, one under the other in the left column from
+// 1024 px (r3-4). Below 1024 px the search goes (round 4, F4, r4-2): the header's search covers it,
+// so on a phone the method is its sentence and link and the latest results come right after it.
 
 .home-end {
   display: grid;
   gap: var(--sp-6);
   align-items: start;
+  min-width: 0;
 }
 
 .home-method {
@@ -491,20 +750,22 @@
   max-width: 62ch;
 }
 
-@media (min-width: 768px) {
-  .home-end {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--sp-7);
-  }
-
+@media (max-width: 1023px) {
   .home-search {
-    margin-top: var(--sp-1);
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-end {
+    gap: var(--sp-5);
   }
 }
 
 @media (forced-colors: active) {
   // The Tyvek lines lose their fill: a real border keeps each line an object.
-  .home-result {
+  .home-result,
+  .week-race {
     border: 1px solid CanvasText;
   }
 }

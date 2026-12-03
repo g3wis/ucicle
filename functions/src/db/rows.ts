@@ -64,6 +64,77 @@ export type CompetitionRow = {
     season: number,
     source_season_id: number | null,
     collected_at: Date | null,
+    /** Race series (set by `yarn series`; null until it ran) */
+    series_id: number | null,
+    /** Edition: calendar year of `start_date` (generated column) */
+    edition_year: number,
+};
+
+export type RaceSeriesKind = 'race' | 'national_championship' | 'continental_championship' | 'world_championship' | 'olympic';
+
+export type RaceSeriesRow = {
+    id: number,
+    /** URL slug, chosen once and never regenerated ("paris-roubaix", "championnat-france"); old slugs in `race_series_slug_history` */
+    slug: string,
+    /** Display name: the latest edition's DataRide name cleaned of years, ordinals and measurable sponsors, or the overrides' name */
+    name: string,
+    kind: RaceSeriesKind,
+    /** Host country, UCI/IOC 3-letter code as in `competition.country_code`; null for rotating hosts */
+    country_code: string | null,
+    country_iso2: string | null,
+    created_at: Date,
+    updated_at: Date,
+};
+
+export type RaceSeriesSlugHistoryRow = {
+    slug: string,
+    series_id: number,
+    replaced_at: Date,
+};
+
+export type RaceRow = {
+    id: number,
+    source: string,
+    source_id: string,
+    competition_id: number,
+    name: string,
+    race_code: string | null,
+    race_type_code: string | null,
+    category_code: string,
+    date: string,
+    sequence: number | null,
+    in_scope: boolean,
+    /** 'prologue', 'etape-<n>', 'etape-<n>a', 'classement-general', 'contre-la-montre'; null for one-day and road races */
+    stage_slug: string | null,
+    /** 1-based order among the stages of the competition (prologue first); null when not a stage */
+    stage_order: number | null,
+    created_at: Date,
+    updated_at: Date,
+};
+
+export type CalendarEntryRow = {
+    id: number,
+    /** 'uci_org' */
+    source: string,
+    /** Id of the competition in the source (uci.org: the number of /competition-details/<season>/ROA/<id>) */
+    source_id: string,
+    name: string,
+    class_code: string | null,
+    /** Host country, UCI/IOC 3-letter code (same codes as `competition.country_code`) */
+    country_code: string | null,
+    country_iso2: string | null,
+    /** Town as uci.org gives it; not a finish town */
+    venue: string | null,
+    start_date: string,
+    end_date: string,
+    /** UCI season */
+    season: number,
+    competition_id: number | null,
+    series_id: number | null,
+    cancelled: boolean,
+    fetched_at: Date,
+    created_at: Date,
+    updated_at: Date,
 };
 
 export type ClassificationRow = {

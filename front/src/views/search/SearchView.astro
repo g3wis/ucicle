@@ -1,9 +1,16 @@
 ---
 /**
  * The search without JavaScript (/recherche/?q=, /en/search/?q=), kept out of the index: the H1
- * with the query, the search field again, then every match (50 at most) as Tyvek strips. A ranked
- * rider wears his rank as the strip's bib numeral; a provisional or inactive rider wears a strip
- * with no number and his status word. A query under 2 letters gets the field only.
+ * with the query, the search field again, then every match as Tyvek strips, in two kinds. The
+ * riders (50 at most): a ranked rider wears his rank as the strip's bib numeral; a provisional or
+ * inactive rider wears a strip with no number and his status word. The races (20 at most, matched
+ * on the series' name): the name in the reader's language links to the race's page, its kind, its
+ * country code and the editions held in the data under it, its latest class on a small plate. The
+ * races are ranked by match quality, then class, then editions; the riders come first when the
+ * best rider match is in the index's top 200, the races first otherwise (decision E6); when both
+ * kinds match, the first list prints 5 strips and folds the rest under a disclosure
+ * ("Voir les 15 autres courses"), so the second list is not 3 phone screens down. A query under 2
+ * letters gets the field only. Strips: RiderStrip.astro and SeriesStrip.astro.
  *
  * From 1024 px (decision D5), with an answer to print, the page is the ranking's two columns: the
  * matches (or the sentence) take the column and the field sits in the 16rem rail beside them,
@@ -13,19 +20,36 @@
  */
 import Base from '../../layouts/Base.astro';
 import RiderSearch from '../../components/search/RiderSearch.astro';
+import RiderStrip from './RiderStrip.astro';
+import SeriesStrip from './SeriesStrip.astro';
 import { search as copy } from '../../content/search';
 import { indexCommon } from '../../content/index-common';
-import { formatIndex, nationName } from '../../i18n/format';
-import { PAGES, riderPath } from '../../app/nav';
+import { formatIndex } from '../../i18n/format';
+import { PAGES } from '../../app/nav';
 import type { Lang } from '../../i18n/language';
 import type { SearchData } from './load';
 
 interface Props { lang: Lang; data: SearchData }
+/** Strips of the first list printed before its disclosure, when both kinds have matches. */
+const FIRST_SHOWN = 5;
 const { lang, data } = Astro.props;
 const c = copy[lang].page;
 const ic = indexCommon[lang];
-const { query, riders, total } = data;
+const {
+  query, riders, total, series, seriesTotal,
+} = data;
 const hasQuery = query.length > 0;
+const order = data.first === 'series' ? ['series', 'riders'] as const : ['riders', 'series'] as const;
+// With both kinds to print, the first list shows FIRST_SHOWN strips and folds the rest under a
+// disclosure, so the second list starts on the first or second phone screen.
+const both = riders.length > 0 && series.length > 0;
+const cut = (list: number) => (both ? Math.min(list, FIRST_SHOWN) : list);
+const ridersCut = data.first === 'riders' ? cut(riders.length) : riders.length;
+const seriesCut = data.first === 'series' ? cut(series.length) : series.length;
+const ridersShown = riders.slice(0, ridersCut);
+const ridersMore = riders.slice(ridersCut);
+const seriesShown = series.slice(0, seriesCut);
+const seriesMore = series.slice(seriesCut);
 
 const queryPath = (l: Lang) => (hasQuery ? `${PAGES.search[l]}?q=${encodeURIComponent(query)}` : PAGES.search[l]);
 const title = hasQuery ? c.headTitleQuery(query) : c.headTitle;
@@ -63,40 +87,53 @@ const description = hasQuery ? c.descriptionQuery(query) : c.description;
           </div>
         )}
 
-        {!data.rankOut && (
-          <section class="list-column search-results" aria-labelledby="search-count">
-            {riders.length > 0
-              ? <h2 id="search-count" class="search-count">{c.count(total, formatIndex(total, lang), riders.length)}</h2>
-              : (
-                <div class="search-message">
-                  <h2 id="search-count" class="search-count">{c.none(query)}</h2>
-                  <p>{ic.scope}</p>
-                  <p><a class="search-link" href={PAGES.ranking[lang]}>{c.rankingLink}</a></p>
-                </div>
-              )}
-            {riders.length > 0 && (
-              <ul class="start-list search-list" aria-label={c.listLabel(query)}>
-                {riders.map((r) => (
-                  <li class="strip search-strip" data-ranked={r.rank !== null ? 'true' : 'false'}>
-                    {r.rank !== null
-                      ? <span class="strip-rank" data-digits={String(r.rank).length}><span class="sr-only">{ic.rank} </span>{r.rank}</span>
-                      : <span class="strip-rank search-rank-none" aria-hidden="true" />}
-                    <span class="strip-who">
-                      <a class="strip-name" href={riderPath(lang, r.slug)}>{r.name}</a>
-                      {r.team && <span class="strip-team">{r.team}</span>}
-                    </span>
-                    {r.nationCode
-                      ? <span class="strip-nation"><span aria-hidden="true">{r.nationCode}</span><span class="sr-only">{nationName(r.nationIso2, lang) ?? r.nationCode}</span></span>
-                      : <span class="strip-nation" aria-hidden="true" />}
-                    <span class="strip-index search-value">
-                      {r.status !== 'classified' && <span class="search-status">{r.status ? ic.status[r.status] : copy[lang].noIndex}</span>}
-                      {r.index !== null && <span class="search-index"><span class="sr-only">{ic.index} </span>{formatIndex(r.index, lang)}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+        {!data.rankOut && riders.length === 0 && series.length === 0 && (
+          <div class="list-column search-message">
+            <h2 class="search-count">{c.noneAll(query)}</h2>
+            <p>{ic.scope}</p>
+            <p class="search-links">
+              <a class="search-link" href={PAGES.ranking[lang]}>{c.rankingLink}</a>
+              <a class="search-link" href={PAGES.races[lang]}>{c.racesLink}</a>
+            </p>
+          </div>
+        )}
+
+        {!data.rankOut && (riders.length > 0 || series.length > 0) && (
+          <div class="list-column search-results">
+            {order.map((kind) => (kind === 'riders'
+              ? riders.length > 0 && (
+                <section class="search-section" aria-labelledby="search-count">
+                  <h2 id="search-count" class="search-count">{c.count(total, formatIndex(total, lang), riders.length)}</h2>
+                  <ul class="start-list search-list" aria-label={c.listLabel(query)}>
+                    {ridersShown.map((r) => <RiderStrip lang={lang} rider={r} />)}
+                  </ul>
+                  {ridersMore.length > 0 && (
+                    <details class="search-more">
+                      <summary class="search-more-summary">{c.moreRiders(ridersMore.length)}</summary>
+                      <ul class="start-list search-list" aria-label={c.listLabel(query)}>
+                        {ridersMore.map((r) => <RiderStrip lang={lang} rider={r} />)}
+                      </ul>
+                    </details>
+                  )}
+                </section>
+              )
+              : series.length > 0 && (
+                <section class="search-section" aria-labelledby="search-series-count">
+                  <h2 id="search-series-count" class="search-count">{c.seriesCount(seriesTotal, formatIndex(seriesTotal, lang), series.length)}</h2>
+                  <ul class="search-series" aria-label={c.seriesListLabel(query)}>
+                    {seriesShown.map((m) => <SeriesStrip lang={lang} match={m} />)}
+                  </ul>
+                  {seriesMore.length > 0 && (
+                    <details class="search-more">
+                      <summary class="search-more-summary">{c.moreSeries(seriesMore.length)}</summary>
+                      <ul class="search-series" aria-label={c.seriesListLabel(query)}>
+                        {seriesMore.map((m) => <SeriesStrip lang={lang} match={m} />)}
+                      </ul>
+                    </details>
+                  )}
+                </section>
+              )))}
+          </div>
         )}
       </div>
     )}

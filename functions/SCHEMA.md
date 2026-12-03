@@ -37,9 +37,11 @@ One event of the calendar: a one-day race, a stage race, a championship (all its
 | `class_code` | UCI class (see scope) |
 | `kind` | `one_day` (class 1.x), `stage_race` (2.x), `championship` (CN, CC, CM), `olympic` (JO) |
 | `is_grand_tour` | Tour de France, Giro d'Italia, Vuelta a España |
-| `country_code`, `country_iso2`, `country_name` | host country: ISO 3166 alpha-3 ("ITA"), alpha-2 ("IT"), DataRide name ("ITALY") |
+| `country_code`, `country_iso2`, `country_name` | host country: UCI (IOC) 3-letter code ("ITA", "NED", "GER"), ISO 3166 alpha-2 ("IT"), DataRide name ("ITALY") |
 | `start_date`, `end_date` | first and last day (local calendar day) |
 | `season` | UCI season (year) whose dates contain `start_date` |
+| `series_id` | race series of the competition (`race_series`, set by `yarn series`; null only until its first run) |
+| `edition_year` | generated: `extract(year from start_date)`, the edition of the series ("Tour de France 2026") |
 | `source_season_id` | DataRide season id of the listing |
 | `collected_at` | last time every in-scope race of it was fetched without error; null = not (fully) collected |
 | `created_at`, `updated_at` | row timestamps |
@@ -60,6 +62,10 @@ A DataRide race of a competition, men elite only (stages, final classification, 
 | `date` | day of the race |
 | `sequence` | DataRide display order |
 | `in_scope` | false for team time trials and mixed relays (kept so a stage list has no hole; no classification) |
+| `stage_slug` | URL slug of the race inside its competition, see "Stages" (null for one-day races and road races of championships) |
+| `stage_order` | 1-based order of the stages (prologue and `etape-*` only; null otherwise) |
+
+Indexes: `(competition_id, date)`; unique `(competition_id, stage_slug)` where `stage_slug` is not null.
 
 ### `classification`
 The unit of the Index: one complete finish order.
@@ -105,8 +111,117 @@ Every row DataRide returns for a stored classification, non-finishers included.
 | `uci_points` | UCI points of the row (null if none) |
 | `match_method` | how the row was tied to the rider: `registry` (same name, birth date and nation as a UCI ranking entry), `exact` (same name and birth date), `loose` (same birth date and nation, name without accents), `created` (new rider), `manual` |
 
-Time parsing: the first classified value is the winner's absolute time; a later value is a gap when it starts
-with "+" or is smaller than the winner's time, an absolute time otherwise; "s.t." / ",," repeat the previous gap.
+Time parsing (`src/collect/parse.ts`): the first classified value is the winner's absolute time; a later value is a
+gap when it is written as one ("+45", "a 1'01\"", "à 41''") or is smaller than the winner's time, an absolute time
+otherwise; "s.t.", "st", "m.t.", "same time", ",,", "=" and '"' repeat the previous gap. Read formats: clocks
+"5:50:28", "1:42", "00:36:54.550"; marked "04h09'38''", "4h 9' 38\"", "1'42''", "42''", "12'"; spaced "4 09 38";
+spreadsheet day fractions ("0.1734...", "1.2E-4", times 86 400). Rows whose value cannot be read keep null
+`time_seconds` and `gap_seconds`. After a parser change, `yarn reparse:times` recomputes both columns from
+`result_value_raw` (no request; job_run kind `reparse_times`), then `yarn rate`.
+
+## Race series
+
+### `race_series`
+A race across its editions: "Paris-Roubaix" groups the competitions Paris-Roubaix 2019, 2021... 2026, whatever
+their sponsor names. Built by `yarn series` (`src/cli/series.ts`, job_run kind `race_series`).
+
+| column | meaning |
+|---|---|
+| `id` | internal id |
+| `slug` | URL slug, unique ("paris-roubaix", "championnat-d-italie"); never changes on a rerun unless the overrides say so |
+| `name` | display name: the override's, else the words common to every edition when they form a whole edition name, else the latest edition's name without year, edition number or UCI class |
+| `kind` | `race`, `national_championship` (CN), `continental_championship` (CC), `world_championship` (CM), `olympic` (JO) |
+| `country_code`, `country_iso2` | host country when every edition shares it (or the override's); null for world, continental and Olympic series |
+| `created_at`, `updated_at` | row timestamps |
+
+### `race_series_slug_history`
+`slug` (primary key), `series_id` (cascade), `replaced_at`: former slugs of a series, for redirects. A slug moves
+here when an override changes the slug of a series, or when a series is merged into another.
+
+Grouping (`src/races/series.ts`), in this order:
+
+1. Overrides (`functions/data/race-series-overrides.json`, copied to `build/data/` by `yarn build`): every
+   competition matched by a `series` entry forms that series and nothing else; `rotating` entries (Caribbean
+   championships, ODESUR, Mediterranean Games...) give one series per host country and discipline
+   (`<slug>-<country>-course-en-ligne` / `-contre-la-montre`); `countries` gives the host country of competitions
+   DataRide gives without one. A competition claimed by two entries stops the job.
+2. Championships: one series per country for CN (`championnat-<country in French>`, "Championnat d'Italie" with a
+   typographic apostrophe), one for CM (`championnat-du-monde`), one for JO (`jeux-olympiques`), one per continent
+   for CC (`championnat-d-europe`, `championnat-d-afrique`, `championnat-d-asie`, `championnat-panamericain`,
+   `championnat-d-oceanie`). The French names follow `front/src/i18n/races.ts`.
+3. Other races, by host country, on a normalised name (ASCII, lower case, without years, edition numbers and
+   ordinals, Roman numerals, UCI classes, and filler words such as "edition", "UCI", "men", "elite", "cycling",
+   "international"; "GP", "G.P." and "Grote Prijs" read "grand prix"; sponsor names are not removed): same
+   name; then a shared " - " part of two words or more; then one name starting, containing (three words or more)
+   or ending (two words or more) the other. Two competitions with an edition the same calendar year are never
+   merged by a loose step (Trofeo Mallorca races, "Tour of China I" and "II").
+
+Slugs: a new series gets the slug of its name; when taken, the slug plus the country, then `-2`, `-3`... A rerun
+keeps each series on the stored row holding most of its editions, so slugs stay. `yarn series` writes the list
+to review by a human in `functions/data/race-series-review.md` (merges made by the rules, series whose editions
+changed name, lone editions of class .1 and above, refused merges, stages without slug, unused overrides).
+
+```sql
+-- Editions of a series, latest first
+select c.edition_year, c.name, c.class_code, c.start_date, c.end_date
+from competition c join race_series s on s.id = c.series_id
+where s.slug = $1
+order by c.start_date desc;
+
+-- A former slug
+select s.slug from race_series_slug_history h join race_series s on s.id = h.series_id where h.slug = $1;
+```
+
+## Stages
+
+`race.stage_slug` and `race.stage_order` (set by `yarn series`, from the DataRide race name and type):
+
+| race | `stage_slug` | `stage_order` |
+|---|---|---|
+| prologue of a stage race | `prologue` | 1 (first) |
+| stage n, team time trials included | `etape-<n>` | by date, then number, then letter |
+| half stage ("Stage 1a", "Stage 1b") | `etape-<n>a`, `etape-<n>b` | idem |
+| final classification of a stage race (`race_code = 'F'`) | `classement-general` | null |
+| time trial of a championship or of the Olympic Games | `contre-la-montre` | null |
+| one-day race, road race of a championship | null | null |
+
+A slug that would repeat inside one competition is left null and listed in the review list.
+
+## Calendar
+
+### `calendar_entry`
+The men elite road calendar of uci.org (`yarn collect:calendar`, `src/cli/calendar.ts`, job_run kind
+`collect_calendar`): it gives the competitions to come before DataRide lists their races.
+
+| column | meaning |
+|---|---|
+| `id` | internal id |
+| `source`, `source_id` | `'uci_org'`, the uci.org competition id (from its `/competition-details/<season>/ROA/<id>` link) |
+| `name` | name as uci.org writes it |
+| `class_code` | UCI class asked for (1.UWT, 2.UWT, 1.Pro, 2.Pro, 1.1, 2.1, 1.2, 2.2, CN, CC, CM, JO) |
+| `country_code`, `country_iso2` | host country: UCI 3-letter code as uci.org gives it, alpha-2 from the stored competitions and riders |
+| `venue` | place as uci.org gives it (often null) |
+| `start_date`, `end_date` | first and last day |
+| `season` | UCI season of the uci.org link |
+| `competition_id` | the DataRide competition (same country, start within 3 days, similar name; one entry per competition) |
+| `series_id` | the competition's series, else an override's, else the championship series of the class and country, else a race series of the same country by the grouping rules (same name, or a looser match of the same class family; never two entries of one year) |
+| `cancelled` | true only when uci.org writes the cancellation in the name or the dates (its listing has no flag) |
+| `fetched_at` | last time uci.org listed it |
+| `created_at`, `updated_at` | row timestamps |
+
+Unique `(source, source_id)`; indexes `(season, start_date)`, `competition_id`, `series_id`. An entry no longer
+listed by uci.org is kept as stored. Requests: `GET https://www.uci.org/api/calendar/<upcoming|past>?discipline=ROA&
+raceCategory=ME&raceClass=<class>`, one per class, sequential, 2 s apart, User-Agent `ucicle-calendar`, 20 s
+timeout, at most 20 requests per run (retries included). `--past` reads the last twelve months instead of the
+coming ones; `--link` makes no request and links the stored entries again (`yarn series` does it too).
+
+```sql
+-- Coming competitions with their series
+select e.start_date, e.end_date, e.class_code, e.name, s.slug
+from calendar_entry e left join race_series s on s.id = e.series_id
+where e.start_date >= current_date and not e.cancelled
+order by e.start_date, e.class_code;
+```
 
 ## Riders
 
@@ -278,12 +393,15 @@ Indexes: `(rating_version_id, date, rank)`, `(rating_version_id, rider_id, date)
 
 ## Collector runs: `job_run`
 
-One row per collector run: `kind` (`collect_full`, `collect_recent`), `args`, `status` (`running`, `success`,
+One row per job run: `kind` (`collect_full`, `collect_recent`; also `collect_calendar`, `race_series`,
+`reparse_times`), `args`, `status` (`running`, `success`,
 `partial`, `failed`, `interrupted`), `started_at`, `heartbeat_at` (every 30 s while running), `finished_at`,
 `requests`, `request_retries`, `median_request_ms`, `competitions`, `classifications`, `rows_inserted`,
 `rows_updated`, `rows_deleted`, `riders_created`, `errors`, `error_messages`, `oldest_changed_date` (earliest
 classification date whose results changed: the rating engine recomputes from there), `registry_refreshed`.
-"Mis à jour le" = `max(finished_at)` of the runs with status `success` or `partial`.
+"Mis à jour le" = `max(finished_at)` of the collector runs (`kind in ('collect_full', 'collect_recent')`) with status
+`success` or `partial`: filter on the kind, the other jobs do not bring new results. Only one collector runs at a
+time (a `running` collector row with a fresh heartbeat stops a new one); the other kinds do not block it.
 
 ## Reading the data
 

@@ -1,16 +1,16 @@
+// The foot of every page: the sections in the band voice, then the credit, À propos, the language.
 .site-footer {
   margin-top: auto;
   border-top: 1px solid var(--tarmac-rule);
+  background: var(--tyvek-shade);
 }
 
 .site-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-5);
+  display: grid;
+  gap: var(--sp-2);
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--sp-3) var(--gutter-right) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px)) var(--gutter-left);
+  padding: var(--sp-4) var(--gutter-right) calc(var(--sp-4) + env(safe-area-inset-bottom, 0px)) var(--gutter-left);
   color: var(--on-tarmac-2);
   font-size: var(--fs-xs);
 
@@ -18,8 +18,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0;
-    color: var(--on-tarmac);
+    color: var(--ink);
     text-underline-offset: 3px;
   }
 
@@ -29,30 +28,52 @@
   }
 }
 
-// Below 1024 px: the credit on its own line, then À propos and the language together.
-.footer-credit {
-  flex-basis: 100%;
-  padding-top: var(--sp-1);
+.footer-sections ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-5);
+
+  a {
+    font-family: var(--font-bib);
+    font-stretch: var(--stretch-band);
+    font-weight: 800;
+    font-size: var(--fs-sm);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
 }
 
-// From 1024 px the header carries both links: the footer keeps only the credit.
+.footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-5);
+}
+
+.footer-credit {
+  flex-basis: 100%;
+}
+
 @media (min-width: 1024px) {
   .site-footer-inner {
-    min-height: 68px;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--sp-6);
+  }
+
+  .footer-meta {
+    justify-content: flex-end;
   }
 
   .footer-credit {
     flex-basis: auto;
-    padding-top: 0;
-  }
-
-  .footer-link {
-    display: none;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .site-footer-inner a:hover {
+    text-decoration: underline;
     text-decoration-thickness: 2px;
   }
 }

@@ -11,7 +11,7 @@ secrets, TLS, DNS, sauvegardes, supervision).
 
 | Service | Image | Construite depuis |
 |---|---|---|
-| `db` | `postgres:17` | — |
+| `db` | `postgres:17` | image publique |
 | `web` | `ghcr.io/g3wis/ucicle/web` | `deploy/web.Dockerfile`, contexte `front/` |
 | `jobs` | `ghcr.io/g3wis/ucicle/jobs` | `deploy/jobs.Dockerfile`, contexte `functions/` + `deploy/jobs/` |
 
@@ -59,9 +59,23 @@ Le conteneur `jobs` n'a pas de cron : une boucle shell (`deploy/jobs/scheduler.s
 chaque minute, à l'heure de `TZ` (`Europe/Paris`). Chaque jour à `NIGHTLY_AT` (04:00), dans
 l'ordre :
 
-1. `yarn collect --recent 14` ;
-2. le dimanche (`WEEKLY_DAY=7`), `yarn enrich:wikidata` ;
-3. `yarn rate` (même si la collecte a échoué : il recalcule sur ce qui est en base).
+1. `yarn collect:calendar` : le calendrier à venir d'uci.org (route, hommes élite, 12 classes, une
+   requête par classe, à la suite, 2 s de pause, 20 requêtes au plus par passage) dans
+   `calendar_entry` ;
+2. le dimanche (`WEEKLY_DAY=7`), `yarn collect:calendar --past` : les douze derniers mois du même
+   calendrier (dates déplacées) ;
+3. `yarn collect --recent 14` ;
+4. le dimanche, `yarn enrich:wikidata` ;
+5. `yarn series` : range chaque compétition dans sa série de courses (exceptions dans
+   `functions/data/race-series-overrides.json`), pose les slugs d'étapes et relie le calendrier aux
+   compétitions et aux séries. Il ne change jamais un slug existant, sauf si le fichier d'exceptions
+   le demande (l'ancien slug passe dans `race_series_slug_history`) ;
+6. `yarn rate` (même si la collecte a échoué : il recalcule sur ce qui est en base).
+
+Chaque étape est indépendante : un échec est écrit dans le journal et la suite tourne quand même.
+`collect:calendar`, `collect` et `series` s'inscrivent dans `job_run` (`kind` : `collect_calendar`,
+`collect_recent`, `race_series`) ; « Mis à jour le » ne doit lire que les collectes (`collect_full`,
+`collect_recent`).
 
 Le site lit le nouvel index aussitôt : son ETag est la version de l'index, et aucun cache partagé
 ne garde de pages (Traefik route directement vers `web`). Le navigateur garde une page 5 minutes.
@@ -94,6 +108,28 @@ docker compose exec jobs yarn collect --recent 14
 docker compose exec jobs yarn rate
 docker compose exec jobs yarn enrich:wikidata
 docker compose exec jobs yarn rate --dry-run
+docker compose exec jobs yarn collect:calendar            # calendrier à venir d'uci.org
+docker compose exec jobs yarn collect:calendar --past     # douze derniers mois
+docker compose exec jobs yarn collect:calendar --link     # sans requête : refait les liens
+docker compose exec jobs yarn series --dry-run            # regroupement des séries, sans écrire
+docker compose exec jobs yarn series
+```
+
+Séries de courses : `yarn series` écrit la liste à relire (fusions faites par les règles, courses
+renommées, éditions isolées de classe .1 et plus, fusions refusées) dans
+`functions/data/race-series-review.md`, ou dans le fichier de `--review <fichier>` /
+`RACE_SERIES_REVIEW`. Une erreur de regroupement se corrige dans
+`functions/data/race-series-overrides.json` (commit et publication, l'image copie le fichier dans
+`build/data/`), puis `yarn series`. Le format du fichier et les règles sont décrits dans
+`functions/SCHEMA.md`, section « Race series ».
+
+Après un changement de l'analyse des temps (`functions/src/collect/parse.ts`), recalculer les
+temps et écarts déjà stockés, sans rien télécharger (une fois, puis `yarn rate`) :
+
+```bash
+docker compose exec jobs yarn reparse:times --dry-run
+docker compose exec jobs yarn reparse:times
+docker compose exec jobs yarn rate
 ```
 
 Collecte complète (premier remplissage, ou recollecte de saisons entières ; reprenable, environ

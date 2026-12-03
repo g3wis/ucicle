@@ -21,7 +21,7 @@
   background: var(--tyvek);
   color: var(--ink);
   border-radius: var(--r-strip);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 35%);
+  box-shadow: var(--shadow-hard);
   overflow: hidden;
 }
 
@@ -148,6 +148,22 @@
   }
 }
 
+// On a phone the team is set lighter than the name and wraps to two lines at most, never an
+// ellipsis (the finish sheet's rule, decisions-4 F3).
+@media (max-width: 479px) {
+  .strip-team {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (min-width: 480px) {
   .strip-move {
     font-size: var(--fs-sm);
@@ -177,7 +193,7 @@
 // is not a link: no hover.
 @media (hover: hover) and (pointer: fine) {
   .strip:not(.strip-current):hover {
-    box-shadow: 0 2px 0 rgb(0 0 0 / 45%);
+    box-shadow: var(--shadow-hard-raised);
   }
 
   .strip:not(.strip-current):hover .strip-name {

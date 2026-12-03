@@ -1,0 +1,70 @@
+---
+/**
+ * The season picker: a select, styled. A field ("SAISON 2026 ⌄") that opens a list of every season
+ * under it, newest first; each season is a link (the page works without script). The list is a
+ * native popover (Escape and a click outside close it); the script hangs it under the field and
+ * lets ↑ ↓ move between seasons.
+ */
+import Icon from '../Icon';
+
+interface Props {
+  id: string;
+  /** "Saison" / "Season": the field's small label. */
+  band: string;
+  /** The field's accessible name ("Choisir une saison"). */
+  title: string;
+  current: number;
+  /** Every season with its URL, in any order: the list prints newest first. */
+  options: { value: number, href: string, label: string }[];
+}
+const {
+  id, band, title, current, options,
+} = Astro.props;
+const sorted = [...options].sort((a, b) => b.value - a.value);
+const listId = `${id}-list`;
+---
+<div class="season-picker" data-season-picker>
+  <button class="season-picker-control" type="button" popovertarget={listId} aria-haspopup="true">
+    <span class="season-picker-band">{band}</span>
+    <span class="season-picker-value">{current}</span>
+    <Icon name="next" />
+    <span class="sr-only">{title}</span>
+  </button>
+  <ul class="season-picker-list" id={listId} popover aria-label={title}>
+    {sorted.map((o) => (
+      <li>
+        <a href={o.href} aria-current={o.value === current ? 'page' : undefined} aria-label={o.label}>{o.value}</a>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-season-picker]').forEach((picker) => {
+    const control = picker.querySelector<HTMLButtonElement>('.season-picker-control');
+    const list = picker.querySelector<HTMLElement>('[popover]');
+    if (!control || !list) return;
+    const links = () => Array.from(list.querySelectorAll<HTMLAnchorElement>('a'));
+
+    // The list opens under the field, at least as wide as it, kept inside the window.
+    list.addEventListener('toggle', (event) => {
+      if ((event as ToggleEvent).newState !== 'open') return;
+      const box = control.getBoundingClientRect();
+      list.style.minWidth = `${box.width}px`;
+      list.style.top = `${box.bottom + 4}px`;
+      list.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - list.offsetWidth - 8))}px`;
+      const target = links().find((a) => a.getAttribute('aria-current') === 'page') ?? links()[0];
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'nearest' });
+    });
+
+    list.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const all = links();
+      const at = all.indexOf(document.activeElement as HTMLAnchorElement);
+      const next = all[Math.max(0, Math.min(all.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))];
+      event.preventDefault();
+      next?.focus();
+    });
+  });
+</script>

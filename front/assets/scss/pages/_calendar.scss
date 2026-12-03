@@ -1,0 +1,620 @@
+// The calendar (.bunshin/direction.md, "First viewport", calendar): the season's sheet head, the
+// pair "En course / Prochaine course", the months as sticky ink bands, each over one Tyvek sheet
+// of ruled race rows (decisions-3, E4: one hard shadow per month, a hairline between rows), the
+// "today" rule on the accent. Ink is for the month bands only (decisions-2, D2): a race's dates
+// are a Tyvek plate inside its row, on the accent only while the race runs.
+
+.calendar-page {
+  gap: var(--sp-5);
+}
+
+.cal-list {
+  display: grid;
+}
+
+// A month's sheet, and each list of the pair: one Tyvek sheet, one hard shadow, ruled rows.
+.cal-rows,
+.cal-now .cal-list {
+  display: grid;
+  border: var(--object-edge);
+  border-radius: var(--r-sheet);
+  background: var(--tyvek);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
+  overflow: hidden;
+}
+
+// One race: the date plate | name, class plate and country | winner (on its own line under the
+// name on a phone, without its label; its own column from 768 px, headed once under the band).
+.cal-race {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  grid-template-areas: 'date name' 'date facts' 'date winner';
+  align-items: start;
+  min-height: 56px;
+  overflow: hidden;
+}
+
+.cal-race + .cal-race {
+  border-top: 1px solid var(--tarmac-rule);
+}
+
+// The winner column's head: printed once under the month band from 768 px (hidden below, where
+// the winner's name stands alone on its line). Each cell also speaks the label (visually hidden).
+.cal-head {
+  display: none;
+}
+
+.cal-date {
+  grid-area: date;
+  align-self: start;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 2.75rem;
+  margin: var(--sp-2) 0 var(--sp-2) var(--sp-2);
+  padding: 6px 4px;
+  border-radius: var(--r-cell);
+  background: var(--tyvek-shade);
+  color: var(--ink);
+  text-align: center;
+}
+
+.cal-date-start {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-numeral);
+  font-weight: 900;
+  font-size: 1.75rem;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-date-end {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+// The start's month, on the strips outside a month band (the pair "En course / Prochaine course").
+.cal-date-month {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+// The race on the road today: its date plate is the current plate (the accent, its edge, ink type).
+.cal-race[data-state='running'] .cal-date {
+  padding: 5px 3px;
+  border: 1px solid var(--accent-edge);
+  background: var(--accent);
+  color: var(--on-accent);
+
+  .cal-date-end,
+  .cal-date-month {
+    color: var(--on-accent);
+  }
+}
+
+.cal-race[data-state='cancelled'] .cal-date {
+  color: var(--ink-2);
+}
+
+.cal-facts {
+  grid-area: facts;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-1) var(--sp-3) var(--sp-2);
+}
+
+// On Tyvek a plate takes the shade, without shadow (.bunshin/direction.md, "The plate").
+.cal-class .plate {
+  border-color: transparent;
+  background: var(--tyvek-shade);
+  box-shadow: none;
+}
+
+.cal-nation {
+  color: var(--ink-2);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+
+  abbr {
+    text-decoration: none;
+  }
+}
+
+.cal-winner {
+  grid-area: winner;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  min-width: 0;
+  padding: 0 var(--sp-3) var(--sp-2);
+  font-size: var(--fs-sm);
+
+  a {
+    position: relative;
+    z-index: 1;
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+// A race to come: its cell stays empty (the column's rule runs on from 768 px).
+.cal-winner-empty {
+  display: none;
+}
+
+.cal-head span,
+.cal-winner-label,
+.cal-word {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.cal-word {
+  color: var(--ink);
+  font-size: var(--fs-xs);
+}
+
+// In a month the column head says "Vainqueur": the label is spoken only. The pair has no column
+// head, so its rows keep the label printed.
+.cal-month .cal-winner-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cal-none {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+
+.cal-name {
+  grid-area: name;
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3) 0;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+
+  // Underlined like every rider link, so a race that leads to its sheet reads apart from one
+  // that does not (plain text).
+  a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--ink-line);
+    text-underline-offset: 3px;
+
+    // The whole strip answers the tap (the winner's link sits above it).
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+}
+
+// A WorldTour or ProSeries race weighs more (decisions-4, F2): its name in the band face, on a
+// phone and on a laptop alike. Classes 1, 2 and the championships keep the text face.
+.cal-race[data-major] .cal-name {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-md);
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.cal-race[data-state='cancelled'] .cal-name {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+// The pair's titles already say "En course" and "Prochaine course".
+.cal-now [data-state='running'] .cal-winner {
+  display: none;
+}
+
+// The season's head: a sheet that holds only its head (the numeral column and the title).
+.cal-sheet {
+  padding: 0;
+
+  .sheet-head {
+    border-bottom: 0;
+  }
+
+  // The sheet is only its head: the numeral column takes the sheet's lower corner too.
+  .sheet-numeral {
+    border-bottom-left-radius: calc(var(--r-sheet) - 1px);
+  }
+}
+
+// En course / Prochaine course: two short lists of strips, side by side from 720 px.
+.cal-now {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.cal-now-part {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+}
+
+.cal-now-title {
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-tarmac-2);
+}
+
+.cal-empty {
+  max-width: 62ch;
+  color: var(--on-tarmac-2);
+  font-size: var(--fs-sm);
+  text-wrap: pretty;
+}
+
+// The class filter (a GET form) and the months' in-page links.
+.cal-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.cal-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-2);
+  max-width: 34rem;
+
+  label {
+    grid-column: 1 / -1;
+    font-weight: 700;
+    font-size: var(--fs-sm);
+  }
+
+  select {
+    --focus: var(--focus-on-tyvek);
+
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 var(--sp-3);
+    border: var(--object-edge);
+    border-radius: var(--r-bib);
+    background-color: var(--tyvek);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-base);
+    box-shadow: var(--shadow-hard);
+  }
+}
+
+// The months: one row that scrolls sideways below 1024 px (the list scrolls, never the page), one
+// row of equal cells from 1024 px.
+.cal-months {
+  min-width: 0;
+}
+
+.cal-months ol {
+  display: flex;
+  gap: var(--sp-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  // Room for the focus ring, which the scrolling list would clip.
+  margin: -5px;
+  padding: 5px;
+  scroll-padding-inline: 5px;
+
+  li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
+.cal-months a {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0 var(--sp-3);
+  border-bottom: 1px solid var(--tarmac-rule);
+  color: var(--on-tarmac);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// Keyboard focus on a row's name: the ring goes round the whole row (its hit area), inside the
+// sheet, which clips what passes its edge.
+.cal-name a:focus-visible {
+  outline: none;
+}
+
+.cal-race:has(.cal-name a:focus-visible) {
+  outline: 3px solid var(--focus-on-tyvek);
+  outline-offset: -3px;
+}
+
+// A month: its ink band sticks under the header while its races scroll by (CSS only).
+.cal-month {
+  display: grid;
+  gap: var(--sp-2);
+  scroll-margin-top: calc(var(--header-h) + var(--sp-2));
+}
+
+.cal-band {
+  position: sticky;
+  top: calc(var(--header-h) + 1px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-strip);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.cal-band-month {
+  font-size: var(--fs-sm);
+  letter-spacing: 0.14em;
+}
+
+.cal-band-count {
+  color: var(--on-ink-2);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+// The "today" rule: one rule on the accent across the month's sheet, its label a plate on the
+// accent with ink type (yellow on light Tyvek needs its edge).
+.cal-today {
+  display: flex;
+  align-items: center;
+  padding: var(--sp-2) 0 var(--sp-2) var(--sp-2);
+  scroll-margin-top: calc(var(--header-h) + 3rem);
+
+  &::after {
+    content: '';
+    flex: 1;
+    height: 6px;
+    border-block: 1px solid var(--accent-edge);
+    border-right: 1px solid var(--accent-edge);
+    background: var(--accent);
+  }
+}
+
+.cal-today-label {
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--accent-edge);
+  border-radius: var(--r-strip);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-bib);
+  font-stretch: var(--stretch-band);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// Under the "today" rule, on the sheet: nothing published yet, or nothing of the class.
+.cal-rows .cal-empty {
+  padding: 0 var(--sp-3) var(--sp-3);
+  color: var(--ink-2);
+}
+
+.cal-foot {
+  display: grid;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--tarmac-rule);
+
+  .provenance {
+    color: var(--on-tarmac-2);
+  }
+}
+
+.cal-provenance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-4);
+}
+
+@media (min-width: 720px) {
+  .cal-now {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cal-tools {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .cal-provenance {
+    gap: 2px 0;
+
+    span + span {
+      margin-left: var(--sp-4);
+      padding-left: var(--sp-4);
+      border-left: 1px solid var(--tarmac-rule);
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  // The winner has his column, headed once under the month band; a race to come keeps its empty
+  // cell, so the column's rule runs down the whole sheet.
+  .cal-race,
+  .cal-head {
+    grid-template-columns: 4.75rem minmax(0, 1fr) minmax(0, 15rem);
+  }
+
+  .cal-race {
+    grid-template-areas: 'date name winner' 'date facts winner';
+  }
+
+  .cal-head {
+    display: grid;
+    border-bottom: 1px solid var(--ink-line);
+
+    span {
+      grid-column: 3;
+      padding: var(--sp-2) var(--sp-4) var(--sp-1);
+      border-left: 1px solid var(--tarmac-rule);
+    }
+  }
+
+  .cal-winner {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    align-self: stretch;
+    padding: var(--sp-2) var(--sp-4);
+    border-left: 1px solid var(--tarmac-rule);
+  }
+
+  .cal-winner-empty {
+    display: block;
+  }
+
+  // The pair stays narrow: the winner goes back under the name, with its label. A month with no
+  // result and no race running (r4-1) has no winner column and no head: its rows keep the phone's
+  // two columns ("Annulée" or "Pas de résultat" under the facts, as on a phone).
+  .cal-now .cal-race,
+  .cal-rows[data-ahead] .cal-race {
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    grid-template-areas: 'date name' 'date facts' 'date winner';
+  }
+
+  .cal-now .cal-winner,
+  .cal-rows[data-ahead] .cal-winner {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    padding: 0 var(--sp-3) var(--sp-2);
+    border-left: 0;
+  }
+
+  .cal-now .cal-winner-empty,
+  .cal-rows[data-ahead] .cal-winner-empty {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  // The race name column is capped (decisions-4, F2), so the winner sits next to the race instead
+  // of across blank Tyvek.
+  .cal-month .cal-race,
+  .cal-head {
+    grid-template-columns: 4.75rem minmax(0, 32rem) minmax(0, 1fr);
+  }
+
+  .cal-months {
+    grid-column: 1 / -1;
+  }
+
+  .cal-months ol {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    margin: 0;
+    padding: 0;
+    overflow-x: visible;
+
+    li {
+      flex: initial;
+    }
+  }
+
+  .cal-months a {
+    padding: 0 var(--sp-1);
+  }
+
+  .cal-months-today,
+  .cal-months-wide {
+    grid-column: span 2;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cal-winner a:hover,
+  .cal-months a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  // A row of a sheet does not rise: it takes the shade, as a finish sheet's row does.
+  .cal-race:has(.cal-name a):hover {
+    background: var(--tyvek-shade);
+
+    // The plates keep their outline on the shaded row: they print on the bright Tyvek.
+    &:not([data-state='running']) .cal-date,
+    .cal-class .plate {
+      background: var(--tyvek);
+    }
+
+    .cal-name a {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cal-race {
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+}

@@ -55,7 +55,7 @@ const canonical = page !== 'notFound';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#2b2e33" />
+    <meta name="theme-color" content="#fdfcf8" />
     <title>{title}</title>
     <link rel="preload" as="font" type="font/woff2" href={archivoUrl} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={atkinsonUrl} crossorigin />
@@ -81,9 +81,27 @@ const canonical = page !== 'notFound';
     <meta property="og:locale" content={locale} />
     {alternates && <meta property="og:locale:alternate" content={otherLocale} />}
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script is:inline>
+      // The direction of a page transition (assets/scss/components/_transitions.scss): a link with
+      // data-vt-dir="prev|next" (the stage bar, the arrow keys) leaves it for the next page, which
+      // adds it as a view-transition type before its first frame.
+      (() => {
+        const KEY = 'ucicle-vt-dir';
+        addEventListener('click', (e) => {
+          const a = e.target instanceof Element ? e.target.closest('a[data-vt-dir]') : null;
+          if (a) { try { sessionStorage.setItem(KEY, a.getAttribute('data-vt-dir')); } catch { /* storage off */ } }
+        }, true);
+        addEventListener('pagereveal', (e) => {
+          let dir = null;
+          try { dir = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch { /* storage off */ }
+          if (e.viewTransition && (dir === 'prev' || dir === 'next')) e.viewTransition.types.add(dir);
+        });
+      })();
+    </script>
     <slot name="head" />
     {graph && <script type="application/ld+json" set:html={graph} />}
   </head>

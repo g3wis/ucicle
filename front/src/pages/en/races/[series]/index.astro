@@ -1,0 +1,19 @@
+---
+// A series: its winners since 2019 and its editions. An old slug answers 301 to the current one.
+import SeriesView from '../../../../views/series/SeriesView.astro';
+import NotFoundView from '../../../../views/notFound/NotFoundView.astro';
+import { loadSeries } from '../../../../views/series/load';
+import { cachePage } from '../../../../server/http';
+import { seriesPath } from '../../../../app/nav';
+
+const result = await loadSeries('en', Astro.params.series ?? '');
+if (result?.kind === 'moved') return Astro.redirect(seriesPath('en', result.series), 301);
+const data = result?.kind === 'found' ? result.data : null;
+if (data) {
+  const notModified = cachePage(Astro, `${data.version?.etag ?? 'none'}-series-${data.series.id}`);
+  if (notModified) return notModified;
+} else {
+  Astro.response.status = 404;
+}
+---
+{data ? <SeriesView lang="en" data={data} /> : <NotFoundView lang="en" path={Astro.url.pathname} />}

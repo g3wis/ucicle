@@ -1,0 +1,223 @@
+---
+/**
+ * The calendar of one UCI season (.bunshin/direction.md, "First viewport", calendar; synthesis
+ * section 1): the season's sheet head (the season as the ink numeral, its real dates and counts,
+ * every season in a season picker; the H1 prints "Calendrier", the season visually hidden in it,
+ * decisions-3 E3); while the season runs, "En course" and "Prochaine course"; the months as sticky
+ * ink bands, each over one Tyvek sheet of ruled race rows with the "Vainqueur" column head from
+ * 768 px (E4), dropped with the column in a month with no result and no race running (r4-1); the "today" rule on the accent between the last race started and the next one; the
+ * provenance stamp of both sources. The class filter
+ * is a plain GET form: its pages are noindex, the canonical stays the season's own URL.
+ */
+import Base from '../../layouts/Base.astro';
+import SeasonPicker from '../../components/race/SeasonPicker.astro';
+import RaceStrip from './RaceStrip.astro';
+import { calendar as copy, CLASS_GROUPS, type ClassGroup } from '../../content/calendar';
+import { formatDay } from '../../i18n/format';
+import { absolute, calendarPath, PAGES } from '../../app/nav';
+import {
+  classGroup, formatDayMonth, groupMonths, raceState,
+} from './months';
+import type { Lang } from '../../i18n/language';
+import type { CalendarData } from './load';
+
+interface Props { lang: Lang; data: CalendarData }
+const { lang, data } = Astro.props;
+const p = copy[lang];
+const {
+  season, today, span, current, races,
+} = data;
+const path = calendarPath(lang, season);
+const alternates = { fr: calendarPath('fr', season), en: calendarPath('en', season) };
+
+// The class filter (GET), read from the URL: any parameter makes the page a filtered view.
+const asked = Astro.url.searchParams.get(p.filter.param);
+const group = CLASS_GROUPS.includes(asked as ClassGroup) ? asked as ClassGroup : null;
+const filtered = Astro.url.searchParams.has(p.filter.param);
+const shown = group ? races.filter((r) => classGroup(r.classCode) === group) : races;
+
+const live = races.filter((r) => !r.cancelled);
+// Run, on the road today, to come: the three add up to the season's live races.
+const run = live.filter((r) => r.endDate < today).length;
+const runningCount = live.filter((r) => r.startDate <= today && r.endDate >= today).length;
+const toCome = live.filter((r) => r.startDate > today).length;
+const cancelledCount = races.length - live.length;
+
+// "En course / Prochaine course", while the season runs: the races on the road today, or else the
+// latest one finished; the next race to start (every race starting that day).
+const running = current ? live.filter((r) => raceState(r, today) === 'running') : [];
+const finished = live.filter((r) => r.endDate < today);
+const lastDay = finished.map((r) => r.endDate).sort().at(-1);
+const last = current && !running.length && lastDay ? finished.filter((r) => r.endDate === lastDay).slice(-1) : [];
+const nextDay = live.find((r) => r.startDate > today)?.startDate;
+const next = current && nextDay ? live.filter((r) => r.startDate === nextDay).slice(0, 3) : [];
+
+const months = groupMonths(shown, lang, today, current);
+// A season runs October to October: the month met twice carries its year in the links.
+const twice = new Set(months.map((m) => m.short).filter((s, i, all) => all.indexOf(s) !== i));
+const monthLink = (m: typeof months[number]) => (twice.has(m.short) ? `${m.short} ${m.key.slice(0, 4)}` : m.short);
+// A month with no result and no race on the road (the season to come) drops its winner column and
+// its head (decisions-4, F2 / r4-1): the column would stay empty on every row.
+const ahead = (m: typeof months[number]) => !m.races.some((r) => r.winner || raceState(r, today) === 'running');
+// Under the "today" rule: an honest line when nothing is published yet (or nothing of the class).
+const noUpcoming = !live.some((r) => r.startDate > today);
+let afterToday: string | null = null;
+if (noUpcoming) afterToday = p.upcomingEmpty;
+else if (shown.length === 0) afterToday = p.filter.empty;
+const uciUpcoming = races.some((r) => r.source === 'uci' && r.startDate > today);
+
+// Every season, for the season picker (any one is two taps away, or typed).
+const seasons = Array.from({ length: data.lastSeason - data.firstSeason + 1 }, (_, i) => data.firstSeason + i);
+const spanText = span ? p.span(formatDay(span.start, lang), formatDay(span.end, lang)) : null;
+const meta = [
+  spanText,
+  races.length ? p.run(run) : null,
+  runningCount ? p.runningCount(runningCount) : null,
+  toCome ? p.upcoming(toCome) : null,
+  cancelledCount ? p.cancelledCount(cancelledCount) : null,
+].filter(Boolean) as string[];
+
+const title = p.title(season);
+const description = p.description({
+  season,
+  from: span ? formatDay(span.start, lang) : null,
+  to: span ? formatDay(span.end, lang) : null,
+  total: live.length,
+  run: live.filter((r) => r.endDate < today && r.winner).length,
+});
+const noindex = filtered || races.length === 0;
+
+// The season's list, named and linked only: each edition page carries its own SportsEvent.
+const jsonLd = [
+  {
+    '@type': 'ItemList',
+    name: p.h1(season),
+    itemListElement: races.map((r, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: `${r.name} ${r.year}`,
+      ...(r.href ? { url: absolute(r.href) } : {}),
+    })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: p.breadcrumbHome, item: absolute(PAGES.home[lang]) },
+      { '@type': 'ListItem', position: 2, name: p.h1(season), item: absolute(path) },
+    ],
+  },
+];
+---
+<Base
+  lang={lang}
+  page="calendar"
+  title={title}
+  description={description}
+  path={path}
+  alternates={alternates}
+  noindex={noindex}
+  jsonLd={noindex ? undefined : jsonLd}
+>
+  <main id="main" class="race-page calendar-page">
+    <header class="sheet cal-sheet">
+      <div class="sheet-head">
+        <p class="sheet-numeral" aria-hidden="true">
+          <span class="sheet-numeral-band">{p.numeralBand}</span>
+          <span class="sheet-numeral-figure" data-digits="4">{season}</span>
+        </p>
+        <div class="sheet-head-text">
+          <h1 class="sheet-title">
+            <span class="sheet-title-race">{p.scope}</span>
+            <span class="sheet-title-stage">{p.heading}<span class="sr-only">{` ${season}`}</span></span>
+          </h1>
+          {meta.length > 0 && <p class="sheet-meta">{meta.map((m) => <span>{m}</span>)}</p>}
+          {seasons.length > 1 && (
+            <SeasonPicker
+              id="cal-season"
+              band={p.numeralBand}
+              title={p.seasons}
+              current={season}
+              options={seasons.map((s) => ({ value: s, href: calendarPath(lang, s), label: p.seasonLabel(s) }))}
+            />
+          )}
+        </div>
+      </div>
+    </header>
+
+    {current && (running.length > 0 || last.length > 0 || next.length > 0) && (
+      <section class="cal-now" aria-labelledby="cal-now-title">
+        <h2 id="cal-now-title" class="sr-only">{p.now.title}</h2>
+        {(running.length > 0 || last.length > 0) && (
+          <div class="cal-now-part">
+            <h3 class="cal-now-title">{running.length ? p.now.running : p.now.last}</h3>
+            <ul class="cal-list">
+              {(running.length ? running : last).map((r) => <RaceStrip race={r} lang={lang} today={today} showMonth />)}
+            </ul>
+          </div>
+        )}
+        <div class="cal-now-part">
+          <h3 class="cal-now-title">{p.now.next}</h3>
+          {next.length
+            ? <ul class="cal-list">{next.map((r) => <RaceStrip race={r} lang={lang} today={today} showMonth />)}</ul>
+            : <p class="cal-empty">{p.now.noNext}</p>}
+        </div>
+      </section>
+    )}
+
+    {races.length > 0 && (
+      <div class="cal-tools">
+        <form class="cal-filter" method="get" action={path}>
+          <label for="cal-filter-class">{p.filter.label}</label>
+          <select id="cal-filter-class" name={p.filter.param}>
+            <option value="" selected={!group}>{p.filter.all}</option>
+            {CLASS_GROUPS.map((g) => <option value={g} selected={g === group}>{p.filter.groups[g]}</option>)}
+          </select>
+          <button class="button button-secondary" type="submit">{p.filter.submit}</button>
+        </form>
+        {months.length > 1 && (
+          <nav class="cal-months" aria-label={p.months}>
+            <ol>
+              {current && <li class="cal-months-today"><a href={`#${p.todayAnchor}`}>{p.today}</a></li>}
+              {months.map((m) => <li class:list={{ 'cal-months-wide': twice.has(m.short) }}><a href={`#${m.anchor}`} aria-label={m.title}>{monthLink(m)}</a></li>)}
+            </ol>
+          </nav>
+        )}
+      </div>
+    )}
+
+    {races.length === 0 && <p class="cal-empty">{p.noRace}</p>}
+    {races.length > 0 && shown.length === 0 && !current && <p class="cal-empty">{p.filter.empty}</p>}
+
+    {months.map((m) => (
+      <section class="cal-month" id={m.anchor} aria-labelledby={`${m.anchor}-title`}>
+        <h2 class="cal-band" id={`${m.anchor}-title`}>
+          <span class="cal-band-month">{m.title}</span>
+          <span class="cal-band-count">{p.monthCount(m.races.length)}</span>
+        </h2>
+        <div class="cal-rows" data-ahead={ahead(m) ? '' : undefined}>
+          {m.races.length > 0 && !ahead(m) && <p class="cal-head" aria-hidden="true"><span>{p.winner}</span></p>}
+          {m.todayAt === null
+            ? <ol class="cal-list">{m.races.map((r) => <RaceStrip race={r} lang={lang} today={today} />)}</ol>
+            : (
+              <>
+                {m.todayAt > 0 && <ol class="cal-list">{m.races.slice(0, m.todayAt).map((r) => <RaceStrip race={r} lang={lang} today={today} />)}</ol>}
+                <p class="cal-today" id={p.todayAnchor}>
+                  <span class="cal-today-label">{p.today}, <time datetime={today}>{formatDayMonth(today, lang)}</time></span>
+                </p>
+                {afterToday && <p class="cal-empty">{afterToday}</p>}
+                {m.todayAt < m.races.length && <ol class="cal-list">{m.races.slice(m.todayAt).map((r) => <RaceStrip race={r} lang={lang} today={today} />)}</ol>}
+              </>
+            )}
+        </div>
+      </section>
+    ))}
+
+    <footer class="cal-foot">
+      <p class="provenance cal-provenance">
+        <span>{p.provenance.dataride(data.dataRideCollected ? formatDay(data.dataRideCollected, lang) : null)}</span>
+        {data.uciFetched && races.some((r) => r.source === 'uci') && <span>{p.provenance.uci(formatDay(data.uciFetched, lang))}</span>}
+      </p>
+      {uciUpcoming && <p class="provenance">{p.provenance.upcomingNote}</p>}
+    </footer>
+  </main>
+</Base>

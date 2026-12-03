@@ -1,9 +1,14 @@
 ---
 /**
  * The ranking (direction contract "La liste des engagés"): the start list the commissaires print
- * every night. The H1 and one computed line (riders classified, the day, the reference of the
+ * every night. The H1, its own lede (what the list is, its date; decision D4 of refine round 2)
+ * and one computed line (riders classified, the day, the reference of the
  * rank moves, the method); the search and "Aller au rang"; the page's 50 Tyvek strips, each rider
  * wearing his rank as a bib numeral, between two rows of plain page links; who is not in it.
+ *
+ * Below 1024 px (decision F4 of refine round 4) the head is the H1 and one line (the count, the
+ * date, the method link): the lede stands down, and so does the page's own rider search, which the
+ * header's search covers; "Aller au rang" stays. From 1024 px both print as before.
  *
  * From 1024 px (decision D5) the page is two columns: the start list, and a 16rem rail held under
  * the header with the search, "Aller au rang", the computed line and the note. The rail comes
@@ -19,7 +24,6 @@ import RiderSearch from '../../components/search/RiderSearch.astro';
 import RankJump from '../../components/search/RankJump.astro';
 import Pagination from './Pagination.astro';
 import { ranking as copy } from '../../content/ranking';
-import { method } from '../../content/method';
 import { formatDay, formatIndex, formatOrdinal } from '../../i18n/format';
 import {
   absolute, PAGES, rankingPagePath, riderPath,
@@ -35,6 +39,8 @@ const {
 } = data;
 
 const asOf = formatDay(version.asOf, lang);
+// The phone's one line wraps between words, never inside its date ("8 Nov" / "2026" at 320 px).
+const asOfUnbroken = asOf.replace(/ /g, '\u00a0');
 const countText = formatIndex(count, lang);
 const fromText = formatIndex(from, lang);
 const toText = formatIndex(to, lang);
@@ -133,11 +139,11 @@ const movesSince = formatDay(data.movesSince, lang);
 
     <header class="ranking-head">
       <h1 class="page-title">{c.title}</h1>
-      <p class="index-lede">{method[lang].uci.text}</p>
+      <p class="index-lede">{c.lede(asOf)}</p>
       <p class="page-lede ranking-line">
-        {c.count(count, countText, asOf)}
+        {c.countAsOf(count, countText, asOfUnbroken)}
         {showMoves && <>{' '}<span class="ranking-moves">{c.moves.before} <span aria-hidden="true">{c.moves.glyphs}</span> {c.moves.after(movesSince)}</span></>}
-        {' '}<a class="ranking-method" href={PAGES.method[lang]}>{c.methodLink}</a>
+        {' '}<a class="ranking-method" href={PAGES.method[lang]}>{c.methodLinkShort}</a>
       </p>
     </header>
 
@@ -151,7 +157,7 @@ const movesSince = formatDay(data.movesSince, lang);
         )}
         <div class="ranking-about">
           <p>
-            {c.count(count, countText, asOf)}
+            {c.count(count, countText)}
             {showMoves && <>{' '}<span class="ranking-moves">{c.moves.before} <span aria-hidden="true">{c.moves.glyphs}</span> {c.moves.after(movesSince)}</span></>}
           </p>
           <p>{c.note({ threshold, days })}</p>

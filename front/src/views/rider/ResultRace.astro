@@ -2,7 +2,8 @@
 /**
  * One race of a season's results (decision E1). A one-day race is one line. A stage race prints
  * once: a heading with the race's name, its class and its date span, then its lines, final GC
- * first, each named by its stage alone ("Étape 7"); every line keeps its calculation.
+ * first, each named by its stage alone (the stage's plate); every line keeps its calculation. The
+ * race's name links to its edition.
  */
 import { rider as copy } from '../../content/rider';
 import { formatDay, formatDayShort } from '../../i18n/format';
@@ -37,8 +38,10 @@ const renamed = competition(first) !== first.competition;
 ) : (
   <li class="result-race-group">
     <p class="result-race-head">
-      <span class="result-race-title">{competition(first)}</span>
-      <span class="result-class">{first.classCode}{last.date < '2020-01-01' && `, ${c.results.warmUp}`}</span>
+      {first.editionHref
+        ? <a class="result-race-title result-sheet-link" href={first.editionHref}>{competition(first)}</a>
+        : <span class="result-race-title">{competition(first)}</span>}
+      <span class="result-class"><span class="plate plate-sm result-class-plate"><span class="plate-figure">{first.classCode}</span></span>{last.date < '2020-01-01' && <span>{c.results.warmUp}</span>}</span>
       <span class="result-race-dates">{span}</span>
     </p>
     {renamed && <p class="result-race-uci">{c.results.uciName(first.competition)}</p>}

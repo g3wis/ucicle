@@ -1,0 +1,34 @@
+---
+/**
+ * One rider found by the search page: the ranking's Tyvek strip. A ranked rider wears his rank as
+ * the strip's bib numeral; a provisional or inactive rider wears a strip with no number and his
+ * status word. His nation is band text in the strip's nation column, as on the ranking (nation
+ * codes are not plates: plates are for race figures).
+ */
+import { search as copy } from '../../content/search';
+import { indexCommon } from '../../content/index-common';
+import { formatIndex, nationName } from '../../i18n/format';
+import { riderPath } from '../../app/nav';
+import type { Lang } from '../../i18n/language';
+import type { RiderMatch } from './load';
+
+interface Props { lang: Lang; rider: RiderMatch }
+const { lang, rider: r } = Astro.props;
+const ic = indexCommon[lang];
+---
+<li class="strip search-strip" data-ranked={r.rank !== null ? 'true' : 'false'}>
+  {r.rank !== null
+    ? <span class="strip-rank" data-digits={String(r.rank).length}><span class="sr-only">{ic.rank} </span>{r.rank}</span>
+    : <span class="strip-rank search-rank-none" aria-hidden="true" />}
+  <span class="strip-who">
+    <a class="strip-name" href={riderPath(lang, r.slug)}>{r.name}</a>
+    {r.team && <span class="strip-team">{r.team}</span>}
+  </span>
+  {r.nationCode
+    ? <span class="strip-nation"><span aria-hidden="true">{r.nationCode}</span><span class="sr-only">{nationName(r.nationIso2, lang) ?? r.nationCode}</span></span>
+    : <span class="strip-nation" aria-hidden="true" />}
+  <span class="strip-index search-value">
+    {r.status !== 'classified' && <span class="search-status">{r.status ? ic.status[r.status] : copy[lang].noIndex}</span>}
+    {r.index !== null && <span class="search-index"><span class="sr-only">{ic.index} </span>{formatIndex(r.index, lang)}</span>}
+  </span>
+</li>

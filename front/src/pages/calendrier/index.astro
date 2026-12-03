@@ -1,0 +1,8 @@
+---
+// The calendar's entry: a 302 to the current UCI season (it changes every October).
+import { currentSeason } from '../../views/calendar/load';
+import { calendarPath } from '../../app/nav';
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+return Astro.redirect(calendarPath('fr', await currentSeason()), 302);
+---

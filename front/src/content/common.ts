@@ -52,13 +52,19 @@ const fr: CommonContent = {
     help: 'Aide',
     stats: 'Stats',
     nav: 'Sections',
+    menu: 'Menu',
+    menuTitle: 'Menu',
+    closeMenu: 'Fermer le menu',
+    search: 'Rechercher',
+    searchLabel: 'Rechercher un coureur ou une course',
+    searchPlaceholder: 'Un coureur, une course',
     language: { code: 'EN', name: 'EN, English version' },
   },
   nav: {
-    game: 'Jeu', ranking: 'Classement', teams: 'Équipes', races: 'Courses',
+    game: 'Jeu', ranking: 'Classement', teams: 'Équipes', races: 'Courses', calendar: 'Calendrier',
   },
   footer: {
-    data: 'Données UCI DataRide, Wikidata et Wikipédia', about: 'À propos', otherLanguage: 'English',
+    data: 'Données UCI DataRide, Wikidata et Wikipédia', about: 'À propos', otherLanguage: 'English', sections: 'Le site',
   },
   panel: { close: 'Fermer' },
   game: {
@@ -158,13 +164,19 @@ const en: CommonContent = {
     help: 'Help',
     stats: 'Stats',
     nav: 'Sections',
+    menu: 'Menu',
+    menuTitle: 'Menu',
+    closeMenu: 'Close the menu',
+    search: 'Search',
+    searchLabel: 'Search for a rider or a race',
+    searchPlaceholder: 'A rider, a race',
     language: { code: 'FR', name: 'FR, version française' },
   },
   nav: {
-    game: 'Game', ranking: 'Ranking', teams: 'Teams', races: 'Races',
+    game: 'Game', ranking: 'Ranking', teams: 'Teams', races: 'Races', calendar: 'Calendar',
   },
   footer: {
-    data: 'Data from UCI DataRide, Wikidata and Wikipedia', about: 'About', otherLanguage: 'Français',
+    data: 'Data from UCI DataRide, Wikidata and Wikipedia', about: 'About', otherLanguage: 'Français', sections: 'The site',
   },
   panel: { close: 'Close' },
   game: {

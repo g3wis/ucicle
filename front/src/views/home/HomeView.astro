@@ -3,19 +3,26 @@
  * The home, the site's SEO front door (synthesis section 1, "Accueil"), in the order of the
  * direction contract's first viewport: the H1 that names the index and its one computed line;
  * today's game stage as a compact mystery bib with the Play call to action; the top 10 printed as
- * the start list; the latest counted results, one line per race; the method in one sentence; the
- * rider search of the ranking. Nothing about today's mystery rider is read or printed: the page is
- * indexed. From 1024 px the game block and the top 10 stand side by side (the game's own grid), and
- * the game block shows the mechanic (decision D3): the same compact mystery bib, then the five try
- * slots of /jeu/ in the game's own classes, the first one outlined and holding "Jouer". No clue,
- * no attribute, no rider. Championships are named in the reader's language (D1, i18n/races.ts).
+ * the start list; "Cette semaine", the races of the current calendar week (Monday to Sunday) as
+ * calendar strips (each winner opens the finish sheet on his line), then the next race when it
+ * starts after Sunday, or, when no race ran yet this week, the latest finished races; the method in
+ * one sentence and, from 1024 px only, the rider search of the ranking (below it the header's
+ * search covers it: round 4, F4), right after the top 10 they explain and extend;
+ * the latest counted results, one line per race, each name opening its sheet. The DOM order is game,
+ * week, top 10, method: from 1024 px the game block, the week and the method under it hold the left
+ * column, the top 10 the right one (the game's own grid), so both columns end together (round 3,
+ * r3-4: the left column alone left a 300 px hole beside the top 10). Nothing
+ * about today's mystery rider is read or printed: the page is indexed. The game block is the same
+ * at every width (round 2, D4): the compact mystery bib, its title and the "Jouer" button, so
+ * "Cette semaine" comes right under it and a race is on a laptop's first screen. No clue, no
+ * attribute, no rider. Championships are named in the reader's language (D1, i18n/races.ts).
  */
 import Base from '../../layouts/Base.astro';
 import Delta from '../../components/index/Delta.astro';
 import StartList from '../../components/index/StartList.astro';
 import RiderSearch from '../../components/search/RiderSearch.astro';
+import WeekRace from './WeekRace.astro';
 import { home, homeBand } from '../../content/home';
-import { indexCommon } from '../../content/index-common';
 import { common } from '../../content/common';
 import { method } from '../../content/method';
 import {
@@ -24,19 +31,22 @@ import {
 import { competitionName } from '../../i18n/races';
 import { stageNumber } from '../../game/stage';
 import { MAX_TRIES } from '../../game/compare';
-import { absolute, PAGES, riderPath } from '../../app/nav';
+import {
+  absolute, calendarPath, editionPath, PAGES, riderPath, sheetRowAnchor, stagePath,
+} from '../../app/nav';
 import type { Lang } from '../../i18n/language';
-import type { HomeData, HomeResult } from './load';
+import type { HomeData, HomeResult, SheetRef } from './load';
 
 interface Props { lang: Lang; data: HomeData }
 const { lang, data } = Astro.props;
 const c = home[lang];
-const ic = indexCommon[lang];
 const v = data.version;
 
 const asOf = v ? formatDay(v.asOf, lang) : null;
 const count = v ? formatIndex(data.classified, lang) : null;
-const updated = v?.updatedAt ? ic.updatedOn(formatDay(v.updatedAt, lang)) : null;
+// The line names what each date dates: the last DataRide collection, and the index's own day (the
+// same day as the top 10's head).
+const collected = v?.updatedAt ? formatDay(v.updatedAt, lang) : null;
 const leader = data.top.find((r) => r.rank === 1)?.name ?? null;
 const description = c.description({
   count: v && data.classified > 0 ? count : null,
@@ -66,10 +76,24 @@ const raceName = (r: HomeResult): string => {
   return kind ? `${name}, ${kind}` : name;
 };
 
-// From 1024 px, the board of /jeu/ as it stands before the first try (D3): slot 1 outlined, the
-// others dashed, the fifth with its red numeral column. Only the slots' numbers are printed.
-const tryLabel = common[lang].game.tryLabel(1, MAX_TRIES);
-const laterSlots = Array.from({ length: MAX_TRIES - 1 }, (_, k) => k + 2);
+// A result's sheet: the edition page or the stage page; a rider's line is marked by his fragment.
+// Without a sheet (a competition no series holds yet) the rider's own page stands in.
+const sheetPath = (ref: SheetRef): string => (
+  ref.stage ? stagePath(lang, ref.series, ref.year, ref.stage) : editionPath(lang, ref.series, ref.year)
+);
+const riderLine = (r: HomeResult, slug: string): string => (
+  r.sheet ? `${sheetPath(r.sheet)}${sheetRowAnchor(slug)}` : riderPath(lang, slug)
+);
+
+// "Cette semaine": the Monday and the Sunday of the week, short (the year is the season's own).
+const week = data.week;
+const wc = c.week;
+const weekWindow = week ? wc.window(formatDayShort(week.from, lang), formatDayShort(week.to, lang)) : null;
+// "Prochaine course": the next race after Sunday; with no race run yet this week, after the
+// week's races still to come.
+const nextRaces = week
+  ? [...(week.mode === 'quiet' ? week.races : []), ...(week.next ? [week.next] : [])]
+  : [];
 
 const jsonLd = [{
   '@type': 'WebSite',
@@ -92,10 +116,12 @@ const jsonLd = [{
     <div class="home-intro">
       <h1 class="page-title home-title">{c.h1}</h1>
       <p class="index-lede">{method[lang].uci.text}</p>
-      <p class="home-line">{v && count ? c.line({ count, since: data.since, updated }) : (data.unavailable ? c.unavailableLine : c.emptyLine)}</p>
+      <p class="home-line">{v && count ? c.line({
+          count, since: data.since, collected, asOf,
+        }) : (data.unavailable ? c.unavailableLine : c.emptyLine)}</p>
     </div>
 
-    <div class:list={['home-lead', { 'home-lead-solo': data.top.length === 0 }]}>
+    <div class:list={['home-lead', { 'home-lead-solo': data.top.length === 0 && !week }]}>
       <section
         class="home-game"
         aria-labelledby="home-game-title"
@@ -115,24 +141,42 @@ const jsonLd = [{
             <span class="home-play-label" data-play-label="result" hidden>{c.game.result}</span>
           </a>
         </div>
-        <div class="board home-board">
-          <div class="bib-slot is-active">
-            <span class="bib-number" aria-hidden="true">1</span>
-            <div class="slot-body">
-              <p class="try-label">{tryLabel}</p>
-              <a class="button button-primary home-play home-slot-play" href={PAGES.game[lang]} data-game-play>
-                <span class="home-play-label" data-play-label="play">{c.game.play}</span>
-                <span class="home-play-label" data-play-label="result" hidden>{c.game.result}</span>
-              </a>
-            </div>
-          </div>
-          {laterSlots.map((n) => (
-            <div class:list={['bib-slot', { 'bib-red': n === MAX_TRIES }]} aria-hidden="true">
-              <span class="bib-number">{n}</span>
-            </div>
-          ))}
-        </div>
       </section>
+
+      {week && (
+        <section class="home-week" aria-labelledby="home-week-title">
+          <div class="section-head home-head">
+            <h2 id="home-week-title" class="section-title">{wc.title}</h2>
+            {weekWindow && <p class="home-note">{weekWindow}</p>}
+          </div>
+          {week.mode === 'quiet' && <p class="home-week-quiet">{wc.quiet}</p>}
+          {week.mode === 'week' && week.races.length > 0 && (
+            <ol class="week-list" aria-label={wc.label}>
+              {week.races.map((r) => <WeekRace race={r} lang={lang} />)}
+            </ol>
+          )}
+          {nextRaces.length > 0 && (
+            <div class="week-group">
+              <h3 id="home-week-next" class="week-group-title">{wc.upcomingTitle(nextRaces.length)}</h3>
+              <ol class="week-list" aria-labelledby="home-week-next">
+                {nextRaces.map((r) => <WeekRace race={r} lang={lang} />)}
+              </ol>
+            </div>
+          )}
+          {week.mode === 'quiet' && week.latest.length > 0 && (
+            <div class="week-group">
+              <h3 class="week-group-title">{wc.latestTitle}</h3>
+              <ol class="week-list" aria-label={wc.latestLabel}>
+                {week.latest.map((r) => <WeekRace race={r} lang={lang} />)}
+              </ol>
+            </div>
+          )}
+          <p class="home-week-links">
+            <a class="text-link home-more" href={calendarPath(lang, week.season)}>{wc.calendar(week.season, week.hidden)}</a>
+            <a class="text-link home-more" href={PAGES.races[lang]}>{wc.races}</a>
+          </p>
+        </section>
+      )}
 
       {v && data.top.length > 0 && (
         <section class="home-top" aria-labelledby="home-top-title">
@@ -144,6 +188,18 @@ const jsonLd = [{
           <a class="text-link home-more" href={PAGES.ranking[lang]}>{c.top.more}</a>
         </section>
       )}
+
+      <div class="home-end">
+        <section class="home-method" aria-labelledby="home-method-title">
+          <h2 id="home-method-title" class="section-title">{c.method.title}</h2>
+          <p class="home-method-text">{c.method.sentence(data.initialIndex !== null ? formatIndex(data.initialIndex, lang) : null, data.lowerEntryIndex !== null ? formatIndex(data.lowerEntryIndex, lang) : null)}</p>
+          <a class="text-link home-more" href={PAGES.method[lang]}>{c.method.link}</a>
+        </section>
+
+        <div class="home-search">
+          <RiderSearch lang={lang} id="home-search" />
+        </div>
+      </div>
     </div>
 
     {v && data.top.length === 0 && <p class="home-empty">{c.top.empty}</p>}
@@ -157,14 +213,16 @@ const jsonLd = [{
               <li class="home-result">
                 <time class="home-result-date" datetime={r.date}>{dayText(r.date)}</time>
                 <p class="home-result-race">
-                  <span class="home-result-name">{raceName(r)}</span>
-                  <span class="home-result-class">{r.classCode}</span>
+                  {r.sheet
+                    ? <a class="home-result-name" href={sheetPath(r.sheet)}>{raceName(r)}</a>
+                    : <span class="home-result-name">{raceName(r)}</span>}
+                  <span class="plate plate-sm home-result-class"><span class="plate-figure">{r.classCode}</span></span>
                 </p>
                 <dl class="home-result-values">
                   {r.winner && (
                     <div class="home-result-value">
                       <dt>{c.results.winner}</dt>
-                      <dd><a class="home-result-rider" href={riderPath(lang, r.winner.slug)}>{r.winner.name}</a></dd>
+                      <dd><a class="home-result-rider" href={riderLine(r, r.winner.slug)}>{r.winner.name}{r.sheet && <span class="sr-only">{c.results.toSheet}</span>}</a></dd>
                     </div>
                   )}
                   <div class="home-result-value">
@@ -172,7 +230,7 @@ const jsonLd = [{
                     <dd>
                       {r.winner && r.winner.id === r.mover.id
                         ? <span class="home-result-same">{c.results.moverIsWinner}</span>
-                        : <a class="home-result-rider" href={riderPath(lang, r.mover.slug)}>{r.mover.name}</a>}
+                        : <a class="home-result-rider" href={riderLine(r, r.mover.slug)}>{r.mover.name}{r.sheet && <span class="sr-only">{c.results.toSheet}</span>}</a>}
                       <Delta value={r.mover.delta} kind="index" lang={lang} class="home-result-delta" />
                     </dd>
                   </div>
@@ -189,13 +247,15 @@ const jsonLd = [{
                 <li class="home-other">
                   <time class="home-result-date" datetime={r.date}>{dayText(r.date)}</time>
                   <span class="home-other-race">
-                    <span class="home-other-name">{raceName(r)}</span>
-                    <span class="home-result-class">{r.classCode}</span>
+                    {r.sheet
+                      ? <a class="home-other-name" href={sheetPath(r.sheet)}>{raceName(r)}</a>
+                      : <span class="home-other-name">{raceName(r)}</span>}
+                    <span class="plate plate-sm home-result-class"><span class="plate-figure">{r.classCode}</span></span>
                   </span>
                   {r.winner && (
                     <span class="home-other-winner">
                       <span class="sr-only">{c.results.winner} : </span>
-                      <a class="home-result-rider" href={riderPath(lang, r.winner.slug)}>{r.winner.name}</a>
+                      <a class="home-result-rider" href={riderLine(r, r.winner.slug)}>{r.winner.name}{r.sheet && <span class="sr-only">{c.results.toSheet}</span>}</a>
                     </span>
                   )}
                 </li>
@@ -205,18 +265,6 @@ const jsonLd = [{
         )}
       </section>
     )}
-
-    <div class="home-end">
-      <section class="home-method" aria-labelledby="home-method-title">
-        <h2 id="home-method-title" class="section-title">{c.method.title}</h2>
-        <p class="home-method-text">{c.method.sentence(data.initialIndex !== null ? formatIndex(data.initialIndex, lang) : null, data.lowerEntryIndex !== null ? formatIndex(data.lowerEntryIndex, lang) : null)}</p>
-        <a class="text-link home-more" href={PAGES.method[lang]}>{c.method.link}</a>
-      </section>
-
-      <div class="home-search">
-        <RiderSearch lang={lang} id="home-search" />
-      </div>
-    </div>
   </main>
 </Base>
 
@@ -242,7 +290,7 @@ const jsonLd = [{
         done = false;
       }
       if (!done) return;
-      // Both "Jouer" links: beside the bib below 1024 px, in the first try slot from 1024 px.
+      // The "Jouer" link beside the bib.
       block.querySelectorAll<HTMLElement>('[data-game-play]').forEach((link) => {
         link.querySelectorAll<HTMLElement>('[data-play-label]').forEach((label) => {
           label.hidden = label.dataset.playLabel !== 'result';

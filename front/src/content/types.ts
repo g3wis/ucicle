@@ -2,7 +2,7 @@ import type { Lang } from '../i18n/language';
 import type { RaceType } from '../types/CyclingTypes';
 import type { Trend, Same } from '../game/compare';
 
-export type NavKey = 'game' | 'ranking' | 'teams' | 'races';
+export type NavKey = 'game' | 'ranking' | 'teams' | 'races' | 'calendar';
 export type NumericAttribute = 'age' | 'height' | 'weight';
 export type Attribute = NumericAttribute | 'country' | 'team';
 
@@ -14,6 +14,9 @@ export type CommonContent = {
   skipLink: { game: string, content: string },
   header: {
     home: string, help: string, stats: string, nav: string,
+    /** The navigation bar of 2026-12-02: the menu button and sheet (below 1024 px), the search. */
+    menu: string, menuTitle: string, closeMenu: string,
+    search: string, searchLabel: string, searchPlaceholder: string,
     /**
      * The other language in the header from 1024 px (D24): `code` is the visible "EN" / "FR",
      * `name` its accessible name, written in that language.
@@ -21,7 +24,7 @@ export type CommonContent = {
     language: { code: string, name: string },
   },
   nav: Record<NavKey, string>,
-  footer: { data: string, about: string, otherLanguage: string },
+  footer: { data: string, about: string, otherLanguage: string, sections: string },
   panel: { close: string },
   game: GameContent,
 };

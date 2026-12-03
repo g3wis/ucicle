@@ -1,0 +1,32 @@
+---
+/**
+ * The winner's bib, pinned once (the one pinned object of a race page): his real race number as
+ * the bib numeral, his name, his time, his team in the foot band.
+ */
+import Pins from '../Pin';
+import { racesCommon } from '../../content/races-common';
+import { formatRaceTime } from '../../i18n/format';
+import { riderPath } from '../../app/nav';
+import type { Lang } from '../../i18n/language';
+import type { SheetRow } from '../../server/races';
+
+interface Props { row: SheetRow; lang: Lang; band: string; timeLabel: string }
+const {
+  row, lang, band, timeLabel,
+} = Astro.props;
+const c = racesCommon[lang].sheet;
+---
+<article class="bib sheet-winner" aria-labelledby="sheet-winner-name">
+  <Pins set="mystery" />
+  <p class="bib-band">{band}</p>
+  <div class="sheet-winner-front">
+    {row.bib && <p class="bib-number sheet-winner-bib"><span class="sr-only">{c.bib} </span>{row.bib}</p>}
+    <div class="sheet-winner-who">
+      <p id="sheet-winner-name" class="sheet-winner-name"><a href={riderPath(lang, row.rider.slug)}>{row.rider.name}</a></p>
+      {row.timeSeconds && (
+        <p class="sheet-winner-time"><span class="sheet-winner-time-label">{timeLabel}</span> {formatRaceTime(row.timeSeconds)}</p>
+      )}
+    </div>
+  </div>
+  {row.team && <p class="bib-foot">{row.team}</p>}
+</article>

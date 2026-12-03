@@ -2,7 +2,10 @@ import type { APIRoute } from 'astro';
 import { absolute } from '../app/nav';
 import { SITEMAPS, xmlResponse } from '../server/sitemaps';
 
-/** The sitemap index: one sitemap of fixed pages, then the rider pages per language. */
+/**
+ * The sitemap index: fixed pages, races (index and series), editions, stages per edition year,
+ * calendar seasons, then the rider pages per language (src/server/sitemaps.ts).
+ */
 export const GET: APIRoute = async () => {
   const files = await SITEMAPS();
   const body = `<?xml version="1.0" encoding="UTF-8"?>

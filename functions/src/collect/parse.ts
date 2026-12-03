@@ -113,7 +113,7 @@ export function resultStatus(irm: string | null | undefined, rankNumber: number 
     return typeof rankNumber === 'number' ? 'FIN' : 'NR';
 }
 
-const SAME_TIME = /^(,,|s\.?\s?t\.?|=|"|st)$/i;
+const SAME_TIME = /^(,,|s\.?\s?t\.?|=|"|st|same time|m\.?\s?t\.?)$/i;
 
 /**
  * @param value A clock value: "5:50:28", "+1:42", "45", "00:36:54.550"
@@ -128,10 +128,72 @@ export function parseClock(value: string): number | null {
     return Math.round((whole + fraction) * 1000) / 1000;
 }
 
+/** Hours, minutes and seconds written with unit marks: "04h09'38''", "4h 09' 38\"", "4 h 09 ' 38 ''", "2h47'37", "4h17'48\"688", "4h40:42" */
+const HOURS_MARKED = /^(\d{1,3})\s*h\s*(\d{1,2})\s*['’:]\s*(\d{1,2})\s*(?:''|"|”|’’)?\s*(?:[.,]?\s*(\d{1,3}))?$/i;
+/** Minutes and seconds with unit marks: "59'45''", "17'57\"", "39'38", "5'14''886", "01'07\"97" */
+const MINUTES_MARKED = /^(\d{1,3})\s*['’]\s*(\d{1,2})\s*(?:''|"|”|’’)?\s*(?:[.,]?\s*(\d{1,3}))?$/;
+/** Seconds alone: "59''", "9\"" */
+const SECONDS_MARKED = /^(\d{1,2})\s*(?:''|"|”|’’)$/;
+/** Minutes alone: "20'" */
+const MINUTES_ONLY = /^(\d{1,3})\s*['’]$/;
+/** Hours, minutes and seconds separated by spaces: "3 16 43", "4  6 43" (Vuelta al Táchira) */
+const SPACED = /^(\d{1,3})\s+(\d{1,2})\s+(\d{1,2})$/;
+/** A fraction of a day as a spreadsheet writes it: "0.15265046296296295", "1.0416666666666667E-4" */
+const DAY_FRACTION = /^(0\.\d{5,}|\d(?:\.\d+)?E-\d+)$/i;
+
+function clockOf(hours: string | undefined, minutes: string | undefined, seconds: string | undefined, fraction?: string): number {
+    const whole: number = Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds ?? 0);
+    return round(whole + (fraction ? Number(`0.${fraction}`) : 0));
+}
+
+/**
+ * Reads a time written with unit marks (h, ', ''), spaces or as a fraction of a day.
+ * @param value A value without its gap prefix
+ * @return The number of seconds, null when not one of these forms
+ */
+export function parseMarkedClock(value: string): number | null {
+    const v: string = value.trim();
+    let match: RegExpMatchArray | null = v.match(HOURS_MARKED);
+    if (match) return clockOf(match[1], match[2], match[3], match[4]);
+    match = v.match(MINUTES_MARKED);
+    if (match) return clockOf(undefined, match[1], match[2], match[3]);
+    match = v.match(SECONDS_MARKED);
+    if (match) return clockOf(undefined, undefined, match[1]);
+    match = v.match(MINUTES_ONLY);
+    if (match) return clockOf(undefined, match[1], undefined);
+    match = v.match(SPACED);
+    if (match) return clockOf(match[1], match[2], match[3]);
+    return null;
+}
+
+/**
+ * Reads one `ResultValue`.
+ * @param raw The value as DataRide gives it
+ * @return The seconds and whether the value is written as a gap ("+1:42", "a 1'01\"", "à 41''"), null when unreadable
+ */
+export function readResultValue(raw: string): { seconds: number, isGap: boolean } | null {
+    let value: string = raw.trim().replace(/^[´`‘']+(?=\d)/, '');
+    const plus: RegExpMatchArray | null = value.match(/^\+\s*/);
+    if (plus) value = value.slice(plus[0].length);
+    if (DAY_FRACTION.test(value)) {
+        const days = Number(value);
+        return Number.isFinite(days) ? { seconds: round(days * 86400), isGap: plus !== null } : null;
+    }
+    const french: RegExpMatchArray | null = plus ? null : value.match(/^[aà]\s*(?=\d)/i);
+    if (french) {
+        // "à 1'01\"" (French sheets): a gap, read only in a marked form ("à 12.41" stays unread)
+        const seconds: number | null = parseMarkedClock(value.slice(french[0].length));
+        return seconds === null ? null : { seconds, isGap: true };
+    }
+    const seconds: number | null = parseClock(value) ?? parseMarkedClock(value);
+    return seconds === null ? null : { seconds, isGap: plus !== null };
+}
+
 /**
  * Reads the `ResultValue` of the classified rows of one classification, in finish order.
  * The first value is the winner's time; a later value is a gap when it starts with "+" or is smaller
  * than the winner's time, an absolute time otherwise; "s.t." or ",," repeats the previous gap.
+ * Times are read as "5:50:28", "04h09'38''", "59'45''", "3 16 43" or a fraction of a day ("0.1526").
  * @param values Raw values of the classified rows, in finish order
  * @return For each value, the absolute time and the gap to the winner, in seconds (null when unknown)
  */
@@ -146,11 +208,12 @@ export function parseResultValues(values: (string | null)[]): { time: number | n
             const gap: number | null = previousGap;
             return { time: winnerTime !== null && gap !== null ? round(winnerTime + gap) : null, gap };
         }
-        const seconds: number | null = parseClock(value);
-        if (seconds === null) return { time: null, gap: null };
+        const read = readResultValue(value);
+        if (read === null) return { time: null, gap: null };
+        const seconds: number = read.seconds;
 
         if (index === 0 || winnerTime === null) {
-            if (value.startsWith('+')) {
+            if (read.isGap) {
                 previousGap = seconds;
                 return { time: null, gap: seconds };
             }
@@ -158,7 +221,7 @@ export function parseResultValues(values: (string | null)[]): { time: number | n
             previousGap = 0;
             return { time: seconds, gap: index === 0 ? 0 : null };
         }
-        const isGap: boolean = value.startsWith('+') || seconds < winnerTime;
+        const isGap: boolean = read.isGap || seconds < winnerTime;
         const gap: number = isGap ? seconds : round(seconds - winnerTime);
         previousGap = gap;
         return { time: round(winnerTime + gap), gap };

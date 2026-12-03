@@ -1,0 +1,23 @@
+---
+/**
+ * A data sheet printed on the About sheet: one ruled line per fact, its label in band type, then
+ * what it says, and the page that shows it when there is one.
+ */
+import { PAGES } from '../../app/nav';
+import type { AboutFact } from '../../content/about';
+import type { Lang } from '../../i18n/language';
+
+interface Props { lang: Lang; facts: AboutFact[] }
+const { lang, facts } = Astro.props;
+---
+<dl class="about-facts">
+  {facts.map((fact) => (
+    <div class="about-fact">
+      <dt>{fact.term}</dt>
+      <dd>
+        <p>{fact.text}</p>
+        {fact.link && <p class="about-fact-link"><a class="text-link" href={PAGES[fact.link.page][lang]}>{fact.link.label}</a></p>}
+      </dd>
+    </div>
+  ))}
+</dl>

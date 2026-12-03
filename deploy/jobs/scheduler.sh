@@ -6,8 +6,11 @@
 # 1. At start: `yarn migrate` (migrations, then the read-only role of the website when
 #    WEB_DATABASE_PASSWORD is set). A failure stops the container, which Docker restarts.
 # 2. Every day at NIGHTLY_AT (wall clock of TZ, Europe/Paris by default), in sequence:
+#      yarn collect:calendar                    upcoming uci.org calendar (12 requests); a failure stops nothing
+#      yarn collect:calendar --past             only on WEEKLY_DAY: the last twelve months (cancellations, dates)
 #      yarn collect --recent COLLECT_RECENT_DAYS
 #      yarn enrich:wikidata                     only on WEEKLY_DAY (1 = Monday ... 7 = Sunday)
+#      yarn series                              race series, stage slugs, calendar links of the new competitions
 #      yarn rate                                run even if the collect failed (it rates what is stored)
 #    The site reads the new index at once: its ETag is the index version, and no proxy keeps pages.
 #
@@ -47,10 +50,15 @@ job() {
 
 nightly() {
   log "nightly run of $1"
+  job collect:calendar || log "collect:calendar failed: the race pages keep the calendar already stored"
+  if [ "$(date +%u)" = "$WEEKLY_DAY" ]; then
+    job collect:calendar --past || log "collect:calendar --past failed"
+  fi
   job collect --recent "$COLLECT_RECENT_DAYS" || log "collect failed: the index is recomputed on the data already stored"
   if [ "$(date +%u)" = "$WEEKLY_DAY" ]; then
     job enrich:wikidata || log "enrich:wikidata failed"
   fi
+  job series || log "series failed: new competitions stay without series until the next run"
   job rate || log "rate failed: the site keeps serving the previous index"
   log "nightly run of $1 done"
 }
